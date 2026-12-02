@@ -385,6 +385,45 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 @media(max-width:440px){nav.tabs{gap:3px}nav.tabs button{font-size:13px;padding:0}}
 /* 記録と章の紐づけ */
 .lk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cur-next{font-size:16px!important;line-height:1.3}
+.cur-next-sub{font-size:11px;color:var(--ink-2);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cur-list{margin-top:6px}
+.cur-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border-soft)}
+.cur-ck{flex:none;width:48px;min-height:48px;border-radius:12px;border:1.5px dashed var(--border);background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit;color:var(--ink-3);padding:4px 0}
+.cur-ck b{font-size:18px;line-height:1}
+.cur-ck small{font-size:10px;margin-top:3px;font-variant-numeric:tabular-nums}
+.cur-row.done .cur-ck{border:1px solid transparent;background:var(--sc);color:#fff}
+.cur-main{flex:1;min-width:0;border:none;background:none;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink);padding:2px 0}
+.cur-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.cur-head b{font-size:15px}
+.cur-head span{font-size:12px;color:var(--ink-3)}
+.cur-head .cur-plan{color:var(--sc);font-weight:600}
+.cur-tp{display:block;font-size:13px;color:var(--ink-2);margin-top:3px;line-height:1.45}
+.cur-chs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.cur-chs i{font-style:normal;font-size:11px;padding:2px 8px;border-radius:6px;background:var(--scs);color:var(--ink);box-shadow:inset 2px 0 0 var(--sc)}
+.cur-row.exam .cur-head b{color:var(--amber)}
+.cur-row.done .cur-tp{color:var(--ink-3)}
+.lec-sec{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:13px;line-height:1.5}
+.lec-sec b{color:var(--ink-3);font-weight:400;font-size:12px}
+.ci-item{padding:12px 0;border-bottom:1px solid var(--border-soft)}
+.ci-item>b{font-size:15px;margin-right:8px}
+.ci-item>small{color:var(--ink-3);font-size:11px;word-break:break-all}
+.ci-item .muted{margin:4px 0 10px}
+.ci-note{margin:6px 0 0!important}
+.modal.wide{max-width:560px;max-height:calc(100vh - 32px);overflow:auto}
+.pdfv{position:fixed;inset:0;z-index:80;background:#2b2b2b;display:none;flex-direction:column}
+.pdfv.on{display:flex}
+.pdfv-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#1d1d1d;color:#fff}
+.pdfv-bar .t{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfv-bar button{min-height:42px;min-width:42px;padding:0 14px;border-radius:10px;border:1px solid #555;background:#333;color:#fff;font-size:15px;cursor:pointer;font-family:inherit}
+.pdfv-bar .z{font-size:12px;color:#bbb;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.pdfv-pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;text-align:center}
+.pdfv-page{margin:0 auto 14px;display:inline-block}
+.pdfv-page canvas{display:block;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.pdfv-no{color:#aaa;font-size:11px;margin-top:4px}
+.pdfv-empty{color:#eee;max-width:420px;margin:40px auto;line-height:1.7;font-size:14px}
+.sheet-lec{font-size:13px;color:var(--ink-2);background:var(--ground);border-radius:10px;padding:10px 12px;margin:-6px 0 14px;line-height:1.5}
+.sheet-lec b{display:block;font-size:11px;color:var(--ink-3);font-weight:400;margin-bottom:2px}
 .lk-bar .seg{margin-bottom:0}
 .lk-row{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--border-soft);align-items:start}
 .lk-row input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;accent-color:var(--boki)}
@@ -585,6 +624,18 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
   <div class="card">
     <h2>合格目安時間との比較<span class="note">目安は設定タブで変更</span></h2>
     <div class="goalhrs" id="goalHrs"></div>
+  </div>
+  <div class="card" id="curCard">
+    <h2>講義・答練の進め方<span class="note" id="curNote"></span></h2>
+    <div class="subjchips" id="curSubjChips"></div>
+    <div id="curBody"></div>
+    <hr class="soft">
+    <div class="row-inline">
+      <button class="btn" id="curPick">講義・答練の進め方のPDFを読み込む</button>
+      <input type="file" id="curFile" accept="application/pdf,.pdf" multiple hidden>
+      <span class="muted" id="curMsg"></span>
+    </div>
+    <p class="muted" style="margin:10px 0 0">CPA会計学院の「講義・答練の進め方（講義範囲表）」のPDFを選ぶと、講義・答練の一覧と章を作り、時間割の予定（例：財務 レ12(計6)）と結びつけます。予定を完了すると、ここと章の表の「講義」に自動で反映されます。複数のPDFをまとめて選べます。PDFはこのiPadの中にだけ保存され、インターネットには送られません。</p>
   </div>
   <div class="card">
     <h2>章ごとの進み具合</h2>
@@ -833,10 +884,51 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
   </div>
 </div>
 
+<div class="overlay" id="lecOverlay">
+  <div class="modal wide">
+    <h2 id="lecTitle"></h2>
+    <div class="mdate" id="lecSub"></div>
+    <div id="lecInfo"></div>
+    <p class="muted" id="lecAutoNote" hidden>予定の完了やタイマーの記録から自動で「済み」になっています。取り消すときは、その予定の完了を外してください。</p>
+    <label class="f" style="max-width:200px;margin-top:12px"><span>済ませた日</span><input type="date" id="lecDate"></label>
+    <div class="timer-ctl" style="justify-content:flex-end;margin-top:4px;flex-wrap:wrap">
+      <button class="btn ghost" id="lecPdf">PDFで見る</button>
+      <button class="btn ghost" id="lecUpTo">ここまで全部済みにする</button>
+      <button class="btn ghost danger-txt" id="lecUndo">済みを取り消す</button>
+      <button class="btn ghost" id="lecClose">閉じる</button>
+      <button class="btn primary" id="lecMark">この日に済みにする</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="curImpOverlay">
+  <div class="modal wide">
+    <h2>講義・答練の進め方を登録</h2>
+    <div class="mdate">登録の前に今のデータを自動でバックアップします（設定タブから戻せます）。</div>
+    <div id="curImpList"></div>
+    <div class="timer-ctl" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn ghost" id="curImpCancel">やめる</button>
+      <button class="btn primary" id="curImpOk">登録する</button>
+    </div>
+  </div>
+</div>
+
+<div class="pdfv" id="pdfvOverlay" role="dialog" aria-label="PDFを表示">
+  <div class="pdfv-bar">
+    <span class="t" id="pdfvTitle"></span>
+    <button type="button" id="pdfvOut" aria-label="縮小">−</button>
+    <span class="z" id="pdfvZoom">100%</span>
+    <button type="button" id="pdfvIn" aria-label="拡大">＋</button>
+    <button type="button" id="pdfvClose">閉じる</button>
+  </div>
+  <div class="pdfv-pages" id="pdfvPages"></div>
+</div>
+
 <div class="overlay" id="sheetOverlay">
   <div class="modal">
     <h2 id="sheetTitle"></h2>
     <div class="mdate" id="sheetSub"></div>
+    <div class="sheet-lec" id="sheetLec" hidden></div>
     <div class="sheet-acts">
       <button class="btn primary" id="sheetTimer">▶&#xFE0E; タイマーで計測</button>
       <button class="btn" id="sheetDone">✓ 完了にする</button>
@@ -937,6 +1029,7 @@ function normalizeState(st){
   // 論文式の試験日：以前「会計士の目安を達成したい日」に入れていた日付を引き継ぐ
   if(typeof st.settings.ronbunDate!=="string")st.settings.ronbunDate=st.settings.targets.cpaBy||d.settings.ronbunDate;
   if(!Array.isArray(st.chapters))st.chapters=[];
+  if(!st.curricula||typeof st.curricula!=="object"||Array.isArray(st.curricula))st.curricula={};
   if(!st.badges||typeof st.badges!=="object"){st.badges={};st.badgesSilent=true;}
   // 科目の色：未設定の科目には空いている色を順に割り当てる
   const usedC={};
@@ -1003,7 +1096,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null;}
 autoBackup();
 S=normalizeState(S);
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const save=()=>{curIdx=null;localStorage.setItem(KEY,JSON.stringify(S));};
 
 const subjById=id=>S.subjects.find(s=>s.id===id);
 const subjName=id=>{const s=subjById(id);return s?s.name:"（削除済み）";};
@@ -1475,7 +1568,7 @@ function planCell(p,s){
   b.innerHTML=(p.done?'<span class="stamp" aria-hidden="true">済</span>':"")+
     '<span class="ts">'+esc(p.subjectId?subjName(p.subjectId):"予定")+"</span>"+
     (p.kind?'<span class="tk'+((p.reviewOf||p.kind==="復習")?" rev":"")+'">'+esc(p.kind)+"</span>":"")+
-    ((chapterName(p.chapterId)||p.text)?'<span class="tx">'+esc([chapterName(p.chapterId),p.text].filter(Boolean).join("・"))+"</span>":"")+
+    ((chapterName(p.chapterId)||p.text)?'<span class="tx">'+esc([chapterName(p.chapterId),p.text].filter(Boolean).join("・")+(planLecText(p)?"："+planLecText(p):""))+"</span>":"")+
     (p.minutes?'<span class="tm">'+p.minutes+"分</span>":"");
   b.setAttribute("aria-label",(p.subjectId?subjName(p.subjectId):"予定")+(p.done?"（完了）":"")+(editMode?"：タップで編集":"：タップで計測・完了・編集、長押しで移動"));
   b.addEventListener("click",()=>{
@@ -1542,6 +1635,7 @@ function chapterEvents(ch){
   (ch.marks||[]).forEach((m,i)=>ev.push({kind:m.kind,date:m.date,src:"mark",idx:i}));
   S.sessions.forEach(x=>{if(x.chapterId===ch.id&&x.kind)ev.push({kind:x.kind,date:x.date,src:"rec",min:x.minutes});});
   S.plans.forEach(p=>{if(p.chapterId===ch.id&&p.done&&p.kind)ev.push({kind:p.kind,date:p.date,src:"plan"});});
+  lectureEventsFor(ch).forEach(e=>ev.push(e));
   return ev;
 }
 function chapterStat(ch){
@@ -1568,7 +1662,7 @@ function renderChapters(){
     const b=document.createElement("button");b.type="button";
     b.className="subjchip "+subjCls(x.id)+(x.id===chSubj?" on":"");
     b.innerHTML='<span class="dot '+subjCls(x.id)+'"></span>'+esc(x.name)+(n?'<small style="color:var(--ink-3)">'+n+"章</small>":"");
-    b.addEventListener("click",()=>{chSubj=x.id;lkSel={};lkLimit=50;renderChapters();renderLinker();});
+    b.addEventListener("click",()=>{chSubj=x.id;lkSel={};lkLimit=50;renderCurriculum();renderChapters();renderLinker();});
     chips.appendChild(b);
   });
   const tbl=$("chTable"),sum=$("chSummary");
@@ -1658,7 +1752,7 @@ function renderChapterLog(){
     const row=document.createElement("div");row.className="cl";
     const dd=dateOf(e.date);
     row.innerHTML="<b>"+(dd.getMonth()+1)+"/"+dd.getDate()+"（"+"日月火水木金土"[dd.getDay()]+"）</b><span>"+
-      (e.src==="rec"?"記録 "+fmtMin(e.min):(e.src==="plan"?"予定を完了":"手動で記録"))+"</span>";
+      (e.src==="rec"?"記録 "+fmtMin(e.min):(e.src==="plan"?"予定を完了":(e.src==="lec"?"講義 "+esc(e.code)+" を済み":"手動で記録")))+"</span>";
     if(e.src==="mark"){
       const x=document.createElement("button");x.type="button";x.textContent="×";x.setAttribute("aria-label","この記録を取り消す");
       x.addEventListener("click",()=>{c.marks.splice(e.idx,1);save();renderAll();renderChapterLog();});
@@ -1723,6 +1817,8 @@ function suggestChapter(x){
     const p=S.plans.find(y=>y.id===x.planId);
     if(p&&p.chapterId&&chapterName(p.chapterId))return p.chapterId;
   }
+  const le=recStepEntry(x);
+  if(le){const cs=stepChapters(x.subjectId,le.st);if(cs.length)return cs[0].id;}
   const text=x.memo||"";
   if(!text)return "";
   let best="",bestLen=0;
@@ -2138,7 +2234,7 @@ function renderTodayPlans(){
 function tpRow(p,s,isLate){
   const row=document.createElement("div");row.className="tp-row"+(p.done?" done":"");
   const live=S.timer.running&&S.timer.planId===p.id;
-  const sub=[isLate?mdOf(p.date)+"の予定":(s+1)+"限",p.kind,chapterName(p.chapterId),p.text,p.minutes?p.minutes+"分":""]
+  const sub=[isLate?mdOf(p.date)+"の予定":(s+1)+"限",p.kind,chapterName(p.chapterId),p.text,planLecText(p),p.minutes?p.minutes+"分":""]
     .filter(Boolean).join("・");
   row.innerHTML='<span class="dot '+(p.subjectId?subjCls(p.subjectId):"")+'"></span><div class="tp-main"><b>'+
     esc(p.subjectId?subjName(p.subjectId):"予定")+(p.done?'<span class="donebadge" aria-label="完了">済</span>':"")+
@@ -2333,6 +2429,13 @@ function openPlanSheet(p,s){
   $("sheetTitle").textContent=(p.subjectId?subjName(p.subjectId):"予定")+(p.kind?"・"+p.kind:"");
   $("sheetSub").textContent=[chapterName(p.chapterId),p.text,p.minutes?p.minutes+"分":""].filter(Boolean).join("・")+
     "　"+(dd.getMonth()+1)+"/"+dd.getDate()+"（"+"日月火水木金土"[dd.getDay()]+"）"+(s+1)+"限";
+  const le=planStepEntry(p),sl=$("sheetLec");
+  if(le){
+    const chs=stepChapters(p.subjectId,le.st);
+    sl.innerHTML="<b>"+esc(le.st.code+"　"+stepLabel(le.st))+"</b>"+esc(stepTopics(le.st))+
+      (chs.length?'<br><span style="color:var(--ink-3)">'+esc(chs.map(c=>c.name).join("／"))+"</span>":"");
+    sl.hidden=false;
+  }else{sl.hidden=true;sl.innerHTML="";}
   const live=S.timer.running&&S.timer.planId===p.id;
   $("sheetTimer").textContent=live?"計測中のタイマーを開く":"▶︎ タイマーで計測";
   $("sheetDone").textContent=p.done?"完了を取り消す":"✓ 完了にする";
@@ -3448,6 +3551,7 @@ $("btnReset").addEventListener("click",()=>{
 
 /* ---------- render all ---------- */
 function renderAll(){
+  curIdx=null;
   const d=new Date();
   $("todayDate").textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+"日月火水木金土"[d.getDay()]+"）";
   fillSubjectSelect($("timerSubject"));
@@ -3459,11 +3563,702 @@ function renderAll(){
   fillChapterSelect($("addChapter"),$("addSubject").value,$("addChapter").value);
   checkBadges();
   renderCountdown();renderTimer();renderToday();renderWeek();renderLog();
-  renderCheer();renderTodayPlans();renderGoalHours();renderChapters();renderLinker();renderBadges();renderTargetsConf();
+  renderCheer();renderTodayPlans();renderGoalHours();renderCurriculum();renderChapters();renderLinker();renderBadges();renderTargetsConf();
   renderTiles();renderNeedPace();renderHeatmap();renderTrendChart();renderDowChart();renderPace();
   renderWeekChart();renderSubjChart();renderKindChart();renderConf();renderBackupInfo();renderReviewConf();
   if(S.timer.running){$("timerSubject").value=S.timer.subjectId;startTick();}
 }
+// CPA「講義・答練の進め方」「講義範囲表」PDFの読み取り（ブラウザ／Node 共通）
+function z2h(s){return String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));}
+async function pdfRowsAll(doc){
+  const pages=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const page=await doc.getPage(p);
+    const tc=await page.getTextContent();
+    const rows={};
+    tc.items.forEach(it=>{
+      if(!it.str||!it.str.trim())return;
+      const y=Math.round(it.transform[5]/2)*2;
+      (rows[y]=rows[y]||[]).push({x:it.transform[4],s:it.str.trim()});
+    });
+    pages.push(Object.keys(rows).map(Number).sort((a,b)=>b-a).map(y=>({y:y,t:rows[y].sort((a,b)=>a.x-b.x)})));
+  }
+  return pages;
+}
+const ROMAN="ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ";
+function stripRoman(s){
+  let t=s;
+  for(;;){
+    const m=t.match(/^(.*?)(?:[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+(?:[～~,，][ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+)*)$/);
+    if(m&&m[1]&&m[1]!==t){t=m[1];continue;}
+    break;
+  }
+  return t;
+}
+function normTopic(s){return z2h(s).replace(/（/g,"(").replace(/）/g,")").replace(/\s+/g,"");}
+function dropParen(s){return s.replace(/\([^)]*\)/g,"").replace(/\([^)]*$/,"");}
+function looseTopic(s){return stripRoman(dropParen(normTopic(s))).replace(/等$/,"");}
+function entryParts(t){return dropParen(normTopic(t)).split(/[，,]/).filter(Boolean);}
+function splitTopics(range){
+  return normTopic(range).split(/[，,、]/).map(x=>x.trim()).filter(x=>x&&x.indexOf("【")<0);
+}
+function parseCurriculum(pages){
+  const rowText=r=>r.t.map(i=>i.s).join("");
+  const all=pages.map(rs=>rs.map(rowText).join("\n")).join("\n");
+  const SUBJ=["財務会計論","管理会計論","監査論","企業法","租税法","経営学"];
+  const subject=SUBJ.find(n=>all.indexOf(n)>=0)||"";
+  const tm=z2h(all).match(/(\d{4})\s*年\s*(?:目標|\/)?[^\n]{0,8}?(\d{4})?\s*年?\s*(?:合格)?目標/);
+  // 見出しから列の位置を取る
+  let lecCalcX=null,lecTheoX=null,ansCalcX=null,ansTheoX=null,lecX=null;
+  const ansCols=[];
+  pages.forEach(rs=>rs.forEach((r,ri)=>{
+    const ss=r.t.map(i=>i.s);
+    if(ss.filter(s=>s==="講義").length>=2&&ss.indexOf("計算")>=0&&ss.indexOf("理論")>=0){
+      lecCalcX=r.t.find(i=>i.s==="計算").x;lecTheoX=r.t.find(i=>i.s==="理論").x;
+    }
+    if(ss.filter(s=>s==="答練").length>=2&&ss.indexOf("計算")>=0&&ss.indexOf("理論")>=0){
+      ansCalcX=r.t.find(i=>i.s==="計算").x;ansTheoX=r.t.find(i=>i.s==="理論").x;
+    }
+    if(lecCalcX===null&&ss.indexOf("講義")>=0&&ss.indexOf("答練")>=0&&ri>0){
+      // 1種類の講義：上の行の「レギュラー」「短答レギュラー」などを答練の名前にする
+      let up=rs[ri-1].t;
+      for(let k=1;k<=3&&ri-k>=0;k++){if(rs[ri-k].t.some(i=>i.s.indexOf("レギュラー")>=0)){up=rs[ri-k].t;break;}}
+      const lec=r.t.find(i=>i.s==="講義");
+      if(lec&&lecX===null){
+        lecX=lec.x;
+        r.t.filter(i=>i.s==="答練").forEach(a=>{
+          let best=null;up.forEach(u=>{if(!best||Math.abs(u.x-a.x)<Math.abs(best.x-a.x))best=u;});
+          ansCols.push({x:a.x,name:(best&&best.s.indexOf("短答")>=0)?"短レ":"レ答"});
+        });
+      }
+    }
+  }));
+  const two=lecCalcX!==null;
+  // 範囲の列の開始位置：【答練】が始まる位置の少し左
+  let rangeX=Infinity;
+  pages.forEach(rs=>rs.forEach(r=>{
+    if(r.t[0]&&r.t[0].s==="/")r.t.forEach(i=>{if(i.s.indexOf("【")===0&&i.x<rangeX)rangeX=i.x;});
+  }));
+  rangeX=(rangeX===Infinity?250:rangeX)-12;
+  const steps=[];let seq=0;
+  pages.forEach((rs,pi)=>rs.forEach(r=>{
+    const t=r.t;
+    if(!t[0]||t[0].s!=="/"||!t[1]||!/^\d+$/.test(z2h(t[1].s)))return;
+    const n=parseInt(z2h(t[1].s),10);
+    const cell=t.slice(2).filter(i=>i.x<rangeX);
+    const range=t.slice(2).filter(i=>i.x>=rangeX).map(i=>i.s).join("");
+    if(!cell.length)return;
+    const cx=cell[0].x,ctext=z2h(cell.map(i=>i.s).join(""));
+    const st={n:n,range:range,page:pi+1};
+    if(ctext.indexOf("追加")>=0){return;}
+    const isExam=range.indexOf("【答練】")>=0||/レ答|短レ|確テ|確認テスト|答練/.test(ctext);
+    const num=(ctext.match(/第(\d+)回/)||[])[1];
+    if(isExam){
+      st.kind="exam";
+      let col="";
+      if(two){col=(ansCalcX!==null&&ansTheoX!==null)?(Math.abs(cx-ansCalcX)<=Math.abs(cx-ansTheoX)?"計算":"理論"):"";}
+      let name=(ctext.match(/レ答|短レ|確テ|確認テスト/)||[])[0];
+      if(!name&&ansCols.length){let b=null;ansCols.forEach(a=>{if(!b||Math.abs(a.x-cx)<Math.abs(b.x-cx))b=a;});name=b.name;}
+      if(name==="確テ"){
+        const rm=ctext.match(/確テ([ⅠⅡⅢⅣⅤ])/);const k=rm?ROMAN.indexOf(rm[1])+1:1;
+        st.name="確テ"+(rm?rm[1]:"");st.no=k;st.code=(two?"簿_確テ":"確テ")+k;
+      }else if(name==="確認テスト"){
+        st.name="確認テスト";st.no=1;st.code="確認テスト";
+      }else{
+        st.name=name||"答練";st.no=num?parseInt(num,10):0;
+        st.code=(col?(col==="計算"?"計_":"理_"):"")+st.name+st.no;
+      }
+      st.col=col;
+    }else{
+      st.kind="lecture";seq++;st.seq=seq;
+      if(/基準解説/.test(ctext)){st.type="基準解説";st.no=0;st.code="基準解説";}
+      else{
+        st.no=num?parseInt(num,10):0;
+        if(two){
+          st.type=Math.abs(cx-lecCalcX)<=Math.abs(cx-lecTheoX)?"計算":"理論";
+          st.code="レ"+seq+"("+(st.type==="計算"?"計":"理")+st.no+")";
+        }else{st.type="講義";st.code="レ"+st.no;}
+      }
+      st.topics=splitTopics(range);
+    }
+    steps.push(st);
+  }));
+  // 講義範囲表：「第N章 論点」と、その近くの講義の受講順序
+  const entries=[];
+  let tableStarted=false;
+  pages.forEach(rs=>{
+    let labels=[];
+    rs.forEach(r=>{if(rowText(r).indexOf("範囲表")>=0)tableStarted=true;});
+    if(!tableStarted)return;
+    rs.forEach(r=>{
+      const t=r.t;
+      // 受講順序（左端の「第N回」）
+      if(t[0]&&t[0].x<60){const lm=z2h(t.filter(i=>i.x<70).map(i=>i.s).join("")).match(/^第(\d+)回/);if(lm)labels.push({y:r.y,seq:parseInt(lm[1],10)});}
+      for(let i=0;i<t.length;i++){
+        if(t[i].x<295||t[i].x>340)continue;
+        let j=i,txt="";
+        while(j<t.length&&t[j].x<340&&txt.length<8){txt+=z2h(t[j].s);j++;if(/章$/.test(txt))break;}
+        const cm=txt.match(/^第(\d+)章$/);
+        if(!cm)continue;
+        const topic=t.slice(j).filter(k=>k.x<440).map(k=>k.s).join("");
+        if(topic)entries.push({no:parseInt(cm[1],10),topic:topic,y:r.y,page:rs});
+        break;
+      }
+      // 折り返し（論点だけの行）
+      if(t.length&&t.every(k=>k.x>=335&&k.x<440)&&entries.length&&entries[entries.length-1].page===rs&&!/章/.test(t[0].s)){
+        entries[entries.length-1].topic+=t.map(k=>k.s).join("");
+      }
+    });
+    entries.forEach(e=>{
+      if(e.page!==rs||e.seq)return;
+      let best=null;labels.forEach(l=>{if(!best||Math.abs(l.y-e.y)<Math.abs(best.y-e.y))best=l;});
+      e.seq=best?best.seq:0;
+    });
+  });
+  entries.forEach(e=>{delete e.page;});
+  // 章：講義の論点から作り、範囲表の章番号を当てる（同じ番号の章はまとめる）
+  const chapters=[],byKey={};
+  const lecBySeq={};steps.forEach(s=>{if(s.kind==="lecture")lecBySeq[s.seq]=s;});
+  // 講義の論点に合う範囲表の行（同じ論点が複数あれば受講順序が近いもの）
+  function findEntry(topic,seqAt){
+    const nt=stripRoman(normTopic(topic)),lt=looseTopic(topic);
+    let c=entries.filter(e=>stripRoman(normTopic(e.topic))===nt);
+    if(!c.length)c=entries.filter(e=>looseTopic(e.topic)===lt);
+    if(!c.length)c=entries.filter(e=>entryParts(e.topic).some(p=>stripRoman(p)===nt||looseTopic(p)===lt));
+    if(!c.length)return null;
+    c.sort((a,b)=>Math.abs(a.seq-seqAt)-Math.abs(b.seq-seqAt));
+    return c[0];
+  }
+  function chapterTitle(base,ent){
+    if(!ent)return base;
+    const parts=entryParts(ent.topic);
+    if(parts.length>1)return parts.map(stripRoman).join("，");
+    const clean=stripRoman(dropParen(normTopic(ent.topic)));
+    return (/等$/.test(base)&&!/等$/.test(clean))?base.replace(/等$/,""):base;
+  }
+  steps.forEach(s=>{
+    if(s.kind!=="lecture")return;
+    s.chapterKeys=[];
+    s.topics.forEach(tp=>{
+      const base=stripRoman(tp);
+      const ent=(two&&entries.length)?findEntry(tp,s.seq):null;
+      const no=ent?ent.no:null;
+      const key=s.type+"|"+(no!==null?"#"+no:base);
+      if(!byKey[key]){
+        const ch={key:key,type:s.type,no:no,name:(two?s.type+" ":"")+(no!==null?"第"+no+"章 ":"")+chapterTitle(base,ent)};
+        byKey[key]=ch;chapters.push(ch);
+      }
+      if(s.chapterKeys.indexOf(key)<0)s.chapterKeys.push(key);
+    });
+  });
+  // 範囲表にだけある章（進め方に論点名が出てこないもの）を、近い講義の章として足す
+  if(two){
+    entries.forEach(e=>{
+      const lec=lecBySeq[e.seq];
+      if(!lec)return;
+      const key=lec.type+"|#"+e.no;
+      if(byKey[key])return;
+      const lt=looseTopic(e.topic);
+      if(chapters.some(c=>c.no===e.no&&c.type===lec.type))return;
+      if(chapters.some(c=>c.no===e.no&&looseTopic(c.name.replace(/^(計算|理論) 第\d+章 /,""))===lt))return;
+      const ch={key:key,type:lec.type,no:e.no,name:lec.type+" 第"+e.no+"章 "+stripRoman(normTopic(e.topic))};
+      byKey[key]=ch;chapters.push(ch);
+      if(lec.chapterKeys.indexOf(key)<0)lec.chapterKeys.push(key);
+    });
+    chapters.sort((a,b)=>(a.type===b.type?0:(a.type==="計算"?-1:1))||((a.no||999)-(b.no||999)));
+  }
+  return {subject:subject,two:two,steps:steps,chapters:chapters,entries:entries.length};
+}
+
+/* ---------- 講義・答練の進め方（CPA）：端末内でPDFを読み取り、章・予定と結びつける ---------- */
+// PDF本体はこの端末の中（IndexedDB）にだけ保存する。インターネットには送らない
+const FDB="benkyoKanriFiles";
+function fdbOpen(){
+  return new Promise((res,rej)=>{
+    if(!window.indexedDB){rej(new Error("この端末ではPDFを保存できません"));return;}
+    const r=indexedDB.open(FDB,1);
+    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("pdf"))r.result.createObjectStore("pdf");};
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error||new Error("保存領域を開けませんでした"));
+  });
+}
+async function fdbPut(key,val){
+  const db=await fdbOpen();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction("pdf","readwrite");tx.objectStore("pdf").put(val,key);
+    tx.oncomplete=()=>{db.close();res();};
+    tx.onerror=()=>{db.close();rej(tx.error||new Error("PDFを保存できませんでした"));};
+  });
+}
+async function fdbGet(key){
+  const db=await fdbOpen();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction("pdf","readonly");const r=tx.objectStore("pdf").get(key);
+    r.onsuccess=()=>{db.close();res(r.result||null);};
+    r.onerror=()=>{db.close();rej(r.error);};
+  });
+}
+function curPdfKey(sid){return "cur_"+sid;}
+function codeNorm(s){return z2h(String(s||"")).replace(/（/g,"(").replace(/）/g,")").replace(/\s+/g,"");}
+function textTokens(s){return z2h(String(s||"")).replace(/（/g,"(").replace(/）/g,")").split(/[\s・、，,／\/]+/).filter(Boolean);}
+function curOf(sid){return (sid&&S.curricula&&S.curricula[sid])||null;}
+function stepAliases(st){
+  const a=[codeNorm(st.code)];
+  if(st.code==="確認テスト")a.push("確テ","確テ1","確認テスト1");
+  return a;
+}
+function stepLabel(st){
+  if(st.kind==="exam"){
+    if(/^確テ/.test(st.name))return (/^簿_/.test(st.code)?"簿記 ":"")+"確認テスト"+st.name.slice(2);
+    if(st.name==="確認テスト")return "答練";
+    const nm=st.name==="レ答"?"レギュラー答練":(st.name==="短レ"?"短答レギュラー答練":st.name);
+    return (st.col?st.col+" ":"")+nm+(st.no?" 第"+st.no+"回":"");
+  }
+  if(st.type==="基準解説")return "基準解説";
+  return (st.type&&st.type!=="講義"?st.type+" ":"")+"講義 第"+st.no+"回";
+}
+function stepTopics(st){
+  if(st.kind==="lecture")return (st.topics||[]).join("，");
+  return String(st.range||"").replace(/【答練】/g,"").trim();
+}
+function stepChapters(sid,st){
+  if(!st||!st.keys||!st.keys.length)return [];
+  const out=[];
+  st.keys.forEach(k=>{const c=S.chapters.find(x=>x.subjectId===sid&&x.curKey===k);if(c&&out.indexOf(c)<0)out.push(c);});
+  return out;
+}
+// 予定・記録と講義の対応（描画のたびに作り直す）
+var curIdx=null;
+function curIndex(){
+  if(curIdx)return curIdx;
+  const idx={subj:{},planStep:{}};
+  Object.keys(S.curricula||{}).forEach(sid=>{
+    const cur=S.curricula[sid];if(!cur||!Array.isArray(cur.steps))return;
+    const m={},tok={};
+    cur.steps.forEach(st=>{
+      const md=cur.done&&cur.done[st.id];
+      m[st.id]={st:st,done:md||"",manual:!!md,plans:[],recs:[]};
+      stepAliases(st).forEach(a=>{if(!tok[a])tok[a]=st.id;});
+    });
+    idx.subj[sid]={m:m,tok:tok};
+  });
+  const find=(sid,text)=>{
+    const sx=idx.subj[sid];if(!sx||!text)return null;
+    const ts=textTokens(text);
+    for(let i=0;i<ts.length;i++){const id=sx.tok[codeNorm(ts[i])];if(id)return sx.m[id];}
+    return null;
+  };
+  S.plans.forEach(p=>{
+    const e=find(p.subjectId,p.text);if(!e)return;
+    idx.planStep[p.id]=e;e.plans.push(p);
+    if(p.done&&!e.manual&&(!e.done||p.date<e.done))e.done=p.date;
+  });
+  S.sessions.forEach(x=>{
+    let e=x.planId?idx.planStep[x.planId]:null,viaPlan=!!e;
+    if(!e)e=find(x.subjectId,x.memo);
+    if(!e)return;
+    e.recs.push(x);
+    if(!viaPlan&&!e.manual&&(!e.done||x.date<e.done))e.done=x.date;
+  });
+  curIdx=idx;
+  return idx;
+}
+function planStepEntry(p){return p?curIndex().planStep[p.id]||null:null;}
+function recStepEntry(x){
+  const idx=curIndex();
+  if(x.planId&&idx.planStep[x.planId])return idx.planStep[x.planId];
+  let hit=null;
+  const sx=idx.subj[x.subjectId];
+  if(sx&&x.memo){const ts=textTokens(x.memo);for(let i=0;i<ts.length&&!hit;i++){const id=sx.tok[codeNorm(ts[i])];if(id)hit=sx.m[id];}}
+  return hit;
+}
+// 章の表に入れる「講義」：講義を済ませた日
+function lectureEventsFor(ch){
+  if(!ch.curKey)return [];
+  const sx=curIndex().subj[ch.subjectId];if(!sx)return [];
+  const ev=[];
+  Object.keys(sx.m).forEach(id=>{
+    const e=sx.m[id];
+    if(e.st.kind==="lecture"&&e.done&&e.st.keys&&e.st.keys.indexOf(ch.curKey)>=0)ev.push({kind:"講義",date:e.done,src:"lec",code:e.st.code});
+  });
+  return ev;
+}
+function planLecText(p){
+  const e=planStepEntry(p);
+  return e?stepTopics(e.st):"";
+}
+
+/* --- 進捗タブ：講義・答練の一覧 --- */
+let curFilter="todo";
+function renderCurriculum(){
+  const subs=S.subjects.filter(x=>!x.archived);
+  if(!chSubj||!subs.some(x=>x.id===chSubj)){const w=subs.find(x=>curOf(x.id))||subs.find(x=>chaptersOf(x.id).length)||subs[0];chSubj=w?w.id:null;}
+  const chips=$("curSubjChips");chips.innerHTML="";
+  subs.forEach(x=>{
+    const cur=curOf(x.id);
+    const b=document.createElement("button");b.type="button";
+    b.className="subjchip "+subjCls(x.id)+(x.id===chSubj?" on":"");
+    b.innerHTML='<span class="dot '+subjCls(x.id)+'"></span>'+esc(x.name)+(cur?'<small style="color:var(--ink-3)">'+cur.steps.length+"件</small>":"");
+    b.addEventListener("click",()=>{chSubj=x.id;lkSel={};lkLimit=50;renderCurriculum();renderChapters();renderLinker();});
+    chips.appendChild(b);
+  });
+  const box=$("curBody");box.innerHTML="";
+  box.className=chSubj?subjCls(chSubj):"";
+  const n=Object.keys(S.curricula||{}).filter(k=>S.subjects.some(x=>x.id===k)).length;
+  $("curNote").textContent=n?n+"科目を読み込み済み":"";
+  const cur=curOf(chSubj);
+  if(!cur){
+    box.innerHTML='<div class="empty">'+(chSubj?esc(subjName(chSubj))+"の":"")+"「講義・答練の進め方」はまだ読み込まれていません。下のボタンからPDFを選んでください。</div>";
+    return;
+  }
+  const sx=curIndex().subj[chSubj];
+  const all=cur.steps.map(st=>sx.m[st.id]);
+  const lec=all.filter(e=>e.st.kind==="lecture"),ex=all.filter(e=>e.st.kind==="exam");
+  const ld=lec.filter(e=>e.done).length,ed=ex.filter(e=>e.done).length;
+  const next=all.find(e=>!e.done);
+  let h='<div class="chsum">';
+  [["講義",ld,lec.length],["答練・テスト",ed,ex.length]].forEach(([k,d,t])=>{
+    const p=t?Math.round(d/t*100):0;
+    h+='<div class="cs"><div class="k">'+k+'</div><div class="v">'+d+"<small> / "+t+"（"+p+'%）</small></div><div class="b"><i style="width:'+p+'%"></i></div></div>';
+  });
+  h+='<div class="cs"><div class="k">次に進むもの</div><div class="v cur-next">'+(next?esc(next.st.code):"すべて完了")+"</div>"+
+    (next?'<div class="cur-next-sub">'+esc(stepTopics(next.st)||stepLabel(next.st))+"</div>":"")+"</div>";
+  box.innerHTML=h+"</div>";
+  const bar=document.createElement("div");bar.className="lk-bar";
+  const seg=document.createElement("div");seg.className="seg";
+  [["todo","まだ（"+all.filter(e=>!e.done).length+"）"],["done","済み（"+all.filter(e=>e.done).length+"）"],["all","すべて"]].forEach(([f,lab])=>{
+    const b=document.createElement("button");b.type="button";b.textContent=lab;if(f===curFilter)b.className="on";
+    b.addEventListener("click",()=>{curFilter=f;renderCurriculum();});
+    seg.appendChild(b);
+  });
+  bar.appendChild(seg);
+  const pv=document.createElement("button");pv.type="button";pv.className="btn";pv.textContent="PDFを見る";
+  pv.addEventListener("click",()=>openPdfViewer(chSubj,1));
+  bar.appendChild(pv);
+  const meta=document.createElement("span");meta.className="muted";
+  meta.textContent=(cur.file?cur.file+"・":"")+(cur.importedAt?mdOf(cur.importedAt)+"に読み込み":"");
+  bar.appendChild(meta);
+  box.appendChild(bar);
+  const list=document.createElement("div");list.className="cur-list";
+  const shown=all.filter(e=>curFilter==="all"||(curFilter==="done"?!!e.done:!e.done));
+  if(!shown.length)list.innerHTML='<div class="empty">'+(curFilter==="done"?"まだ済んだものはありません。":"すべて済んでいます。")+"</div>";
+  shown.forEach(e=>list.appendChild(curRow(chSubj,e)));
+  box.appendChild(list);
+}
+function curRow(sid,e){
+  const st=e.st;
+  const row=document.createElement("div");row.className="cur-row"+(e.done?" done":"")+(st.kind==="exam"?" exam":"");
+  const ck=document.createElement("button");ck.type="button";ck.className="cur-ck";
+  ck.innerHTML=e.done?"<b>✓</b><small>"+mdOf(e.done)+"</small>":"<b></b>";
+  ck.setAttribute("aria-label",st.code+(e.done?"（"+mdOf(e.done)+"に済み）":"：済みにする"));
+  ck.addEventListener("click",()=>openLecDialog(sid,st.id));
+  row.appendChild(ck);
+  const main=document.createElement("button");main.type="button";main.className="cur-main";
+  const pend=e.plans.filter(p=>!p.done).sort((a,b)=>a.date<b.date?-1:1)[0];
+  let hh='<span class="cur-head"><b>'+esc(st.code)+"</b><span>"+esc(stepLabel(st))+"</span>"+
+    (pend&&!e.done?'<span class="cur-plan">予定 '+mdOf(pend.date)+"</span>":"")+"</span>";
+  const tp=stepTopics(st);
+  if(tp)hh+='<span class="cur-tp">'+esc(tp)+"</span>";
+  const chs=stepChapters(sid,st);
+  if(chs.length)hh+='<span class="cur-chs">'+chs.map(c=>"<i>"+esc(c.name)+"</i>").join("")+"</span>";
+  main.innerHTML=hh;
+  main.addEventListener("click",()=>openLecDialog(sid,st.id));
+  row.appendChild(main);
+  return row;
+}
+let lecDlg=null;
+function openLecDialog(sid,id){
+  const cur=curOf(sid);if(!cur)return;
+  const st=cur.steps.find(x=>x.id===id);if(!st)return;
+  lecDlg={sid:sid,id:id};
+  const e=curIndex().subj[sid].m[id];
+  $("lecTitle").textContent=st.code+"　"+stepLabel(st);
+  $("lecSub").textContent=subjName(sid)+(st.page?"・PDFの"+st.page+"ページ":"");
+  let h="";
+  const tp=stepTopics(st);
+  if(tp)h+='<div class="lec-sec"><b>'+(st.kind==="lecture"?"範囲":"出題範囲")+"</b><span>"+esc(tp)+"</span></div>";
+  const chs=stepChapters(sid,st);
+  if(chs.length)h+='<div class="lec-sec"><b>章</b><span>'+chs.map(c=>esc(c.name)).join("<br>")+"</span></div>";
+  if(e.plans.length)h+='<div class="lec-sec"><b>予定</b><span>'+e.plans.slice().sort((a,b)=>a.date<b.date?-1:1).map(p=>mdOf(p.date)+(p.done?"（完了）":"（まだ）")).join("、")+"</span></div>";
+  if(e.recs.length)h+='<div class="lec-sec"><b>記録</b><span>'+e.recs.map(x=>mdOf(x.date)+" "+fmtMin(x.minutes)).join("、")+"</span></div>";
+  h+='<div class="lec-sec"><b>状態</b><span>'+(e.done?mdOf(e.done)+"に済み"+(e.manual?"（手動）":"（予定・記録から自動）"):"まだ")+"</span></div>";
+  $("lecInfo").innerHTML=h;
+  $("lecDate").value=e.manual?e.done:todayStr();
+  $("lecMark").textContent=e.done?"日付を変えて済みにする":"この日に済みにする";
+  $("lecUndo").hidden=!e.manual;
+  $("lecAutoNote").hidden=!(e.done&&!e.manual);
+  $("lecPdf").hidden=!cur.hasPdf;
+  const before=lecBefore(sid,id);
+  $("lecUpTo").hidden=!before.length;
+  $("lecUpTo").textContent="ここまで全部済みにする（"+(before.length+(e.done?0:1))+"件）";
+  $("lecOverlay").classList.add("on");
+}
+// この講義より前で、まだ済んでいないもの
+function lecBefore(sid,id){
+  const cur=curOf(sid);if(!cur)return [];
+  const m=curIndex().subj[sid].m,out=[];
+  for(const st of cur.steps){if(st.id===id)break;if(!m[st.id].done)out.push(st);}
+  return out;
+}
+$("lecUpTo").addEventListener("click",()=>{
+  if(!lecDlg)return;
+  const cur=curOf(lecDlg.sid);if(!cur)return;
+  const list=lecBefore(lecDlg.sid,lecDlg.id);
+  const m=curIndex().subj[lecDlg.sid].m;
+  if(!m[lecDlg.id].done)list.push(cur.steps.find(x=>x.id===lecDlg.id));
+  if(!list.length)return;
+  const d=$("lecDate").value||todayStr();
+  if(!confirm(list[0].code+" から "+list[list.length-1].code+" まで、まだ済んでいない "+list.length+"件を "+mdOf(d)+" に済みにします。よろしいですか？（あとから1件ずつ取り消せます）"))return;
+  if(!cur.done||typeof cur.done!=="object")cur.done={};
+  list.forEach(st=>{cur.done[st.id]=d;});
+  closeLecDialog();save();renderAll();
+  toast(list.length+"件を済みにしました");
+});
+function closeLecDialog(){lecDlg=null;$("lecOverlay").classList.remove("on");}
+$("lecClose").addEventListener("click",closeLecDialog);
+$("lecOverlay").addEventListener("click",e=>{if(e.target===$("lecOverlay"))closeLecDialog();});
+$("lecMark").addEventListener("click",()=>{
+  if(!lecDlg)return;
+  const cur=curOf(lecDlg.sid);if(!cur)return;
+  if(!cur.done||typeof cur.done!=="object")cur.done={};
+  cur.done[lecDlg.id]=$("lecDate").value||todayStr();
+  const st=cur.steps.find(x=>x.id===lecDlg.id);
+  closeLecDialog();save();renderAll();
+  toast((st?st.code:"")+"を済みにしました");
+});
+$("lecUndo").addEventListener("click",()=>{
+  if(!lecDlg)return;
+  const cur=curOf(lecDlg.sid);if(!cur||!cur.done)return;
+  delete cur.done[lecDlg.id];
+  closeLecDialog();save();renderAll();
+});
+$("lecPdf").addEventListener("click",()=>{
+  if(!lecDlg)return;
+  const cur=curOf(lecDlg.sid);const st=cur&&cur.steps.find(x=>x.id===lecDlg.id);
+  const sid=lecDlg.sid;closeLecDialog();
+  openPdfViewer(sid,st&&st.page||1);
+});
+
+/* --- PDFの読み込み --- */
+let curPending=[];
+$("curPick").addEventListener("click",()=>$("curFile").click());
+$("curFile").addEventListener("change",async e=>{
+  const files=[...e.target.files];e.target.value="";
+  if(!files.length)return;
+  $("curMsg").textContent="PDFを読み取っています…";
+  curPending=[];
+  try{
+    await ensurePdfJs();
+    for(const f of files){
+      const buf=await f.arrayBuffer();
+      const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+      const res=parseCurriculum(await pdfRowsAll(doc));
+      const subs=S.subjects.filter(x=>!x.archived);
+      let sub=res.subject?subs.find(x=>x.name===res.subject)||subs.find(x=>x.name.indexOf(res.subject.slice(0,2))>=0||res.subject.indexOf(x.name)>=0):null;
+      curPending.push({file:f.name,buf:buf,res:res,pages:doc.numPages,sid:sub?sub.id:""});
+    }
+  }catch(err){
+    $("curMsg").textContent="読み取れませんでした："+(err&&err.message?err.message:String(err));
+    return;
+  }
+  $("curMsg").textContent="";
+  const ok=curPending.filter(x=>x.res.steps.length);
+  if(!ok.length){$("curMsg").textContent="講義・答練の表が見つかりませんでした。CPA会計学院の「講義・答練の進め方」のPDFか確認してください。";curPending=[];return;}
+  curPending=ok;
+  openCurImport();
+});
+function openCurImport(){
+  const box=$("curImpList");box.innerHTML="";
+  curPending.forEach(it=>{
+    const r=it.res;
+    const lec=r.steps.filter(s=>s.kind==="lecture").length,ex=r.steps.length-lec;
+    const div=document.createElement("div");div.className="ci-item";
+    div.innerHTML="<b>"+esc(r.subject||it.file)+"</b><small>"+esc(it.file)+"</small>"+
+      '<div class="muted">講義 '+lec+"回・答練/テスト "+ex+"回・章 "+r.chapters.length+"個を読み取りました</div>";
+    const g=document.createElement("div");g.className="form-grid";
+    const l1=document.createElement("label");l1.className="f";l1.innerHTML="<span>どの科目に入れるか</span>";
+    const ss=document.createElement("select");fillSubjectSelect(ss,true);ss.value=it.sid||"";
+    ss.options[0].textContent="（選んでください）";
+    l1.appendChild(ss);
+    const l2=document.createElement("label");l2.className="f";l2.innerHTML="<span>章の作り方</span>";
+    const ms=document.createElement("select");
+    [["replace","講義範囲表の章に入れ替える（おすすめ）"],["add","今の章は残して、範囲表の章を追加"],["keep","章は変えない（講義の一覧だけ）"]].forEach(([v,t])=>{
+      const o=document.createElement("option");o.value=v;o.textContent=t;ms.appendChild(o);
+    });
+    it.mode=it.mode||"replace";ms.value=it.mode;
+    const note=document.createElement("div");note.className="muted ci-note";
+    const upd=()=>{
+      it.sid=ss.value;it.mode=ms.value;
+      const nk={};r.chapters.forEach(c=>{nk[c.key]=1;});
+      const old=it.sid?chaptersOf(it.sid).filter(c=>!c.curKey||!nk[c.curKey]):[];
+      const used=old.filter(chapterInUse).length;
+      note.textContent=!it.sid?"":(it.mode==="replace"?
+        (!old.length?(chaptersOf(it.sid).length?"前回読み込んだ章をそのまま使います（記録や済みの印も残ります）。":"新しく章を作ります。"):(used?"今の章 "+old.length+"個のうち、記録などが付いた "+used+"個は、名前が近い新しい章へ記録ごと引き継ぎます。引き継ぎ先が見つからない章は消さずに残します。記録のない章は新しい章に入れ替わります。":"今の章 "+old.length+"個には記録が付いていないので、そのまま新しい章に入れ替えます。"))
+        :(it.mode==="add"?"今の章 "+old.length+"個はそのまま残します。":"章は作りません。"));
+    };
+    ss.addEventListener("change",upd);ms.addEventListener("change",upd);
+    l2.appendChild(ms);g.appendChild(l1);g.appendChild(l2);
+    div.appendChild(g);div.appendChild(note);
+    box.appendChild(div);upd();
+  });
+  $("curImpOverlay").classList.add("on");
+}
+function chapterInUse(c){
+  return (c.marks&&c.marks.length)||S.sessions.some(x=>x.chapterId===c.id)||S.plans.some(p=>p.chapterId===c.id)||S.timer.chapterId===c.id;
+}
+function chapterCore(name){
+  return looseTopic(String(name).replace(/^(計算|理論)\s*/,"").replace(/^第\s*[0-9０-９]+\s*章\s*/,"")).replace(/^[0-9０-９]+[\.．、\s]*/,"");
+}
+// 古い章 → 新しい章（名前が近いもの）
+function matchChapter(old,news){
+  const a=chapterCore(old.name);if(!a||a.length<2)return null;
+  let best=null,score=0;
+  news.forEach(c=>{
+    const b=chapterCore(c.name);if(!b)return;
+    let s=0;
+    if(a===b)s=100;
+    else if(b.indexOf(a)>=0||a.indexOf(b)>=0)s=50+Math.min(a.length,b.length);
+    else{
+      const parts=a.split(/[，,・]/).filter(x=>x.length>=2);
+      if(parts.some(p=>b.indexOf(p)>=0))s=20+parts.filter(p=>b.indexOf(p)>=0).join("").length;
+    }
+    if(s>score){score=s;best=c;}
+  });
+  return best;
+}
+$("curImpCancel").addEventListener("click",()=>{curPending=[];$("curImpOverlay").classList.remove("on");});
+$("curImpOk").addEventListener("click",async()=>{
+  if(curPending.some(it=>!it.sid)){alert("どの科目に入れるかを選んでください");return;}
+  autoBackupNow();
+  const msgs=[];
+  for(const it of curPending){
+    const r=it.res,sid=it.sid;
+    const prev=curOf(sid);
+    const seen={};
+    const steps=r.steps.map(s=>{
+      let id=s.code||("#"+s.n);
+      if(seen[id]){seen[id]++;id=id+"#"+seen[id];}else seen[id]=1;
+      const o={id:id,n:s.n,kind:s.kind,code:s.code,page:s.page,no:s.no||0};
+      if(s.kind==="lecture"){o.type=s.type;o.topics=s.topics||[];o.keys=s.chapterKeys||[];}
+      else{o.name=s.name;o.col=s.col||"";o.range=s.range||"";}
+      return o;
+    });
+    let made=0,moved=0,kept=0,removed=0;
+    if(it.mode!=="keep"){
+      const news=[];
+      r.chapters.forEach((c,i)=>{
+        let ch=S.chapters.find(x=>x.subjectId===sid&&x.curKey===c.key);
+        if(ch){ch.name=c.name;}
+        else{
+          ch=S.chapters.find(x=>x.subjectId===sid&&!x.curKey&&x.name===c.name);
+          if(ch)ch.curKey=c.key;
+          else{ch={id:uid()+"c"+i,subjectId:sid,name:c.name,marks:[],curKey:c.key};S.chapters.push(ch);made++;}
+        }
+        news.push(ch);
+      });
+      if(it.mode==="replace"){
+        const keys={};r.chapters.forEach(c=>{keys[c.key]=1;});
+        S.chapters.filter(x=>x.subjectId===sid&&news.indexOf(x)<0).forEach(old=>{
+          const inUse=chapterInUse(old);
+          const to=inUse?matchChapter(old,news):null;
+          if(to){
+            to.marks=(to.marks||[]).concat(old.marks||[]);
+            S.sessions.forEach(x=>{if(x.chapterId===old.id)x.chapterId=to.id;});
+            S.plans.forEach(p=>{if(p.chapterId===old.id)p.chapterId=to.id;});
+            if(S.timer.chapterId===old.id)S.timer.chapterId=to.id;
+            S.chapters=S.chapters.filter(x=>x!==old);moved++;
+          }else if(inUse){kept++;}
+          else{S.chapters=S.chapters.filter(x=>x!==old);removed++;}
+        });
+        // 並び順：範囲表の章を先に、残した章はその後ろ
+        const others=S.chapters.filter(x=>x.subjectId!==sid);
+        const mine=S.chapters.filter(x=>x.subjectId===sid);
+        S.chapters=others.concat(news,mine.filter(x=>news.indexOf(x)<0));
+      }
+    }
+    S.curricula[sid]={name:r.subject||"",file:it.file,two:!!r.two,importedAt:todayStr(),pages:it.pages,
+      steps:steps,done:(prev&&prev.done&&typeof prev.done==="object")?prev.done:{},hasPdf:!!(prev&&prev.hasPdf)};
+    try{
+      await fdbPut(curPdfKey(sid),{name:it.file,data:it.buf,savedAt:Date.now()});
+      S.curricula[sid].hasPdf=true;
+    }catch(err){msgs.push("PDF本体を保存できませんでした（一覧と章は登録済み）");}
+    msgs.push(subjName(sid)+"：講義・答練 "+steps.length+"件"+(made?"・章 "+made+"個を作成":"")+(moved?"・"+moved+"章の記録を引き継ぎ":"")+(kept?"・"+kept+"章を残しました":""));
+  }
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  const last=curPending[curPending.length-1];
+  if(last)chSubj=last.sid;
+  curPending=[];
+  $("curImpOverlay").classList.remove("on");
+  save();renderAll();
+  msgs.forEach(m=>toast(m));
+});
+
+/* --- PDFビューア --- */
+let pdfv={doc:null,zoom:1,sid:null,page:1,token:0};
+async function openPdfViewer(sid,page){
+  const cur=curOf(sid);
+  $("pdfvTitle").textContent=(cur&&cur.file)||subjName(sid);
+  $("pdfvPages").innerHTML='<div class="muted" style="padding:20px;color:#ddd">読み込み中…</div>';
+  $("pdfvOverlay").classList.add("on");
+  document.body.style.overflow="hidden";
+  try{
+    const rec=await fdbGet(curPdfKey(sid));
+    if(!rec||!rec.data){
+      $("pdfvPages").innerHTML='<div class="pdfv-empty">この端末にはPDFが保存されていません。進捗タブの「講義・答練の進め方のPDFを読み込む」から、もう一度PDFを選んでください。</div>';
+      return;
+    }
+    await ensurePdfJs();
+    if(pdfv.doc&&pdfv.sid!==sid){try{pdfv.doc.destroy();}catch(e){}pdfv.doc=null;}
+    if(!pdfv.doc)pdfv.doc=await pdfjsLib.getDocument({data:new Uint8Array(rec.data.slice(0))}).promise;
+    pdfv.sid=sid;pdfv.page=page||1;
+    await renderPdfPages();
+  }catch(err){
+    $("pdfvPages").innerHTML='<div class="pdfv-empty">PDFを表示できませんでした：'+esc(err&&err.message?err.message:String(err))+"</div>";
+  }
+}
+async function renderPdfPages(){
+  const doc=pdfv.doc;if(!doc)return;
+  const tok=++pdfv.token;
+  const box=$("pdfvPages");box.innerHTML="";
+  const w=Math.max(280,box.clientWidth-44)*pdfv.zoom;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  $("pdfvZoom").textContent=Math.round(pdfv.zoom*100)+"%";
+  const holders=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const d=document.createElement("div");d.className="pdfv-page";d.dataset.p=p;
+    const lab=document.createElement("div");lab.className="pdfv-no";lab.textContent=p+" / "+doc.numPages;
+    d.appendChild(lab);box.appendChild(d);holders.push(d);
+  }
+  // 開きたいページから先に描く
+  const order=[pdfv.page].concat(holders.map((_,i)=>i+1).filter(p=>p!==pdfv.page));
+  for(const p of order){
+    if(tok!==pdfv.token)return;
+    const page=await doc.getPage(p);
+    const vp0=page.getViewport({scale:1});
+    const sc=w/vp0.width;
+    const vp=page.getViewport({scale:sc*dpr});
+    const cv=document.createElement("canvas");cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);
+    cv.style.width=Math.floor(vp.width/dpr)+"px";cv.style.height=Math.floor(vp.height/dpr)+"px";
+    await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+    if(tok!==pdfv.token)return;
+    holders[p-1].insertBefore(cv,holders[p-1].firstChild);
+    if(p===pdfv.page&&p>1)holders[p-1].scrollIntoView({block:"start"});
+  }
+}
+function closePdfViewer(){
+  pdfv.token++;
+  $("pdfvOverlay").classList.remove("on");$("pdfvPages").innerHTML="";
+  document.body.style.overflow="";
+}
+$("pdfvClose").addEventListener("click",closePdfViewer);
+function pdfvCurPage(){
+  const box=$("pdfvPages"),top=box.scrollTop;
+  let cur=1;box.querySelectorAll(".pdfv-page").forEach(d=>{if(d.offsetTop-box.offsetTop<=top+40)cur=+d.dataset.p;});
+  return cur;
+}
+$("pdfvIn").addEventListener("click",()=>{pdfv.page=pdfvCurPage();pdfv.zoom=Math.min(3,pdfv.zoom+0.25);renderPdfPages();});
+$("pdfvOut").addEventListener("click",()=>{pdfv.page=pdfvCurPage();pdfv.zoom=Math.max(0.5,pdfv.zoom-0.25);renderPdfPages();});
+
 const fixMsgs=runOneTimeFixes();
 renderAll();
 fixMsgs.forEach(m=>toast(m));
