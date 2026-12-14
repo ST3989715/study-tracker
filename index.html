@@ -456,6 +456,10 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 .rs-from{color:var(--ink-3);text-decoration:line-through}
 .rs-auto{font-size:10px;color:var(--ink-3)}
 .rs-fail{font-size:12px;color:var(--danger)}
+.rs-shift{margin:10px 0 0;display:flex;flex-direction:column;gap:6px}
+.rs-shift:empty{display:none}
+.rs-shift div{background:var(--ground);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5}
+.rs-shift b{font-weight:600}
 .rs-to{color:var(--boki);font-weight:600}
 .rs-src{font-size:10px;color:var(--ink-3);border:1px solid var(--border);border-radius:5px;padding:0 5px}
 .rs-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 0}
@@ -875,13 +879,15 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
     <div class="mdate" id="rsSub"></div>
     <div class="form-grid">
       <label class="f"><span>いつから入れる</span><select id="rsStart"><option value="today">今日から</option><option value="tomorrow">明日から</option></select></label>
-      <label class="f"><span>入れる日</span><select id="rsMode"><option value="empty">予定が入っていない日だけ</option><option value="cap">上限までなら予定がある日にも</option></select></label>
-      <label class="f"><span>1日に入れる予定の上限（分）</span><input type="number" id="rsCap" min="30" max="900" step="30"></label>
+      <label class="f"><span>入れる日</span><select id="rsMode"><option value="shift">順番どおり後ろへずらす</option><option value="empty">予定が入っていない日だけに入れる</option><option value="cap">上限までなら予定がある日にも入れる</option></select></label>
+      <label class="f" id="rsCapWrap"><span>1日に入れる予定の上限（分）</span><input type="number" id="rsCap" min="30" max="900" step="30"></label>
     </div>
     <span class="klabel">休みにする曜日（予定を入れない）</span>
     <div class="kchips" id="rsOff"></div>
+    <div class="rs-shift" id="rsShiftSum"></div>
     <div class="rs-list" id="rsList"></div>
-    <p class="muted" style="margin:0 0 6px">古い予定から順に入れます。「予定が入っていない日だけ」なら、標準日程表などですでに入っている予定には重ねません。日付は手で変えることもでき、チェックを外した予定は動かしません。講義・答練の一覧で「済み」にした講義の予定は対象外です。リスケした後でも、週間タブの「リスケを元に戻す」で元の日付に戻せます。</p>
+    <p class="muted" style="margin:0 0 6px" id="rsHelpShift">「順番どおり後ろへずらす」は、科目ごとに、期限切れの予定をいちばん前に入れて、これからの予定を同じ順番のまま後ろへ送ります。予定を入れる日やコマ（時間割の形）はそのままで、入りきらない分だけ最後の予定の翌日以降に足します（休みの曜日は避けます）。完了済みの予定と復習の予定は動かしません。</p>
+    <p class="muted" style="margin:0 0 6px" id="rsHelpFill">古い予定から順に入れます。「予定が入っていない日だけ」なら、標準日程表などですでに入っている予定には重ねません。日付は手で変えることもでき、チェックを外した予定は動かしません。講義・答練の一覧で「済み」にした講義の予定は対象外です。リスケした後でも、週間タブの「リスケを元に戻す」で元の日付に戻せます。</p>
     <div class="timer-ctl" style="justify-content:flex-end">
       <button class="btn ghost" id="rsCancel">キャンセル</button>
       <button class="btn primary" id="rsApply">この内容でリスケ</button>
@@ -1064,6 +1070,7 @@ function normalizeState(st){
   if(!st.rsRepair||typeof st.rsRepair!=="object")st.rsRepair={cands:{},bannerOff:false};
   if(!st.rsRepair.cands||typeof st.rsRepair.cands!=="object")st.rsRepair.cands={};
   if(st.settings.rsMode!=="cap")st.settings.rsMode="empty";
+  if(["shift","empty","cap"].indexOf(st.settings.rsMode2)<0)st.settings.rsMode2="shift";
   if(!st.badges||typeof st.badges!=="object"){st.badges={};st.badgesSilent=true;}
   // 科目の色：未設定の科目には空いている色を順に割り当てる
   const usedC={};
@@ -2355,7 +2362,7 @@ function openResched(){
   if(!list.length){toast("期限切れの予定はありません");return;}
   rsRows=list.map(p=>({p:p,on:true,date:"",manual:false}));
   $("rsStart").value="today";
-  $("rsMode").value=S.settings.rsMode||"empty";
+  $("rsMode").value=S.settings.rsMode2||"shift";
   $("rsCap").value=S.settings.rsCap||Math.max(60,Math.round(dayTarget()/30)*30)||180;
   renderRsOff();rsCompute();renderRsList();
   $("rsOverlay").classList.add("on");
@@ -2377,16 +2384,72 @@ function renderRsOff(){
     box.appendChild(b);
   });
 }
+function isRevPlan(p){return !!(p.reviewOf||p.kind==="復習");}
+function ymdS(ds){const d=dateOf(ds);return (d.getFullYear()!==dateOf(todayStr()).getFullYear()?d.getFullYear()+"/":"")+(d.getMonth()+1)+"/"+d.getDate();}
+let rsShift=null;
+// 科目ごとに「期限切れ＋これからの予定」を順番どおりに、これからの予定があった日・コマへ並べ直す
+function rsComputeShift(start){
+  const off=S.settings.rsOff||[];
+  const sc={};
+  const slotOf=p=>{
+    if(!sc[p.date]){sc[p.date]={};planSlots(S.plans.filter(x=>x.date===p.date)).forEach(x=>{sc[p.date][x.p.id]=x.s;});}
+    return sc[p.date][p.id]||0;
+  };
+  const moving={};rsRows.forEach(r=>{if(r.on)moving[r.p.id]=1;});
+  const skip=p=>p.done||(planStepEntry(p)&&planStepEntry(p).done);
+  const groups={},order=[];
+  rsRows.forEach(r=>{
+    r.fail=false;r.slot=null;
+    if(!r.on){r.date="";return;}
+    if(isRevPlan(r.p))return;
+    r.date="";r.manual=false;
+    const k=r.p.subjectId||"";
+    if(!groups[k]){groups[k]=[];order.push(k);}
+    groups[k].push(r);
+  });
+  const moves=[],summary=[];
+  order.forEach(k=>{
+    const over=groups[k];
+    const fut=S.plans.filter(p=>!skip(p)&&!isRevPlan(p)&&(p.subjectId||"")===k&&p.date>=start&&!moving[p.id])
+      .sort((a,b)=>a.date<b.date?-1:(a.date>b.date?1:slotOf(a)-slotOf(b)));
+    const pos=fut.map(p=>({date:p.date,slot:slotOf(p)}));
+    const seq=over.map(r=>r.p).concat(fut);
+    const has={};S.plans.forEach(p=>{if((p.subjectId||"")===k)has[p.date]=1;});
+    // 足りない分は、この科目のいつもの間隔（例：1日おき）で最後の予定の後ろに足す
+    const uds=[...new Set(pos.map(x=>x.date))],gaps=[];
+    for(let i=1;i<uds.length;i++)gaps.push(Math.round((dateOf(uds[i])-dateOf(uds[i-1]))/86400000));
+    gaps.sort((a,b)=>a-b);
+    const gap=gaps.length?Math.max(1,Math.min(7,gaps[Math.floor(gaps.length/2)])):1;
+    let d=pos.length?addDays(pos[pos.length-1].date,gap):start,guard=0;
+    while(pos.length<seq.length&&guard<2000){
+      if(off.indexOf(dateOf(d).getDay())<0&&!has[d]){pos.push({date:d,slot:null});d=addDays(d,gap);}
+      else d=addDays(d,1);
+      guard++;
+    }
+    let n=0;
+    seq.forEach((p,i)=>{
+      const ps=pos[i];if(!ps)return;
+      if(i<over.length){over[i].date=ps.date;over[i].slot=ps.slot;return;}
+      if(p.date!==ps.date||slotOf(p)!==ps.slot){moves.push({p:p,date:ps.date,slot:ps.slot});n++;}
+    });
+    summary.push({sid:k,over:over.length,fut:fut.length,moved:n,lastOld:fut.length?fut[fut.length-1].date:"",lastNew:pos.length?pos[Math.min(pos.length,seq.length)-1].date:""});
+  });
+  rsShift={moves:moves,summary:summary};
+}
 function rsCompute(){
   const t=todayStr();
   const start=$("rsStart").value==="tomorrow"?addDays(t,1):t;
-  const cap=rsCapVal(),off=S.settings.rsOff||[],emptyOnly=$("rsMode").value!=="cap";
+  const mode=$("rsMode").value;
+  rsShift=null;
+  if(mode==="shift")rsComputeShift(start);
+  const cap=rsCapVal(),off=S.settings.rsOff||[],emptyOnly=mode==="empty";
   const moving={};rsRows.forEach(r=>{moving[r.p.id]=1;});
   const load={},busy={};
   S.plans.forEach(p=>{if(!moving[p.id]&&p.date>=start){load[p.date]=(load[p.date]||0)+(p.minutes||60);busy[p.date]=1;}});
   // 手で日付を決めた予定を先に置く
   rsRows.forEach(r=>{if(r.on&&r.manual&&r.date)load[r.date]=(load[r.date]||0)+(r.p.minutes||60);});
   rsRows.forEach(r=>{
+    if(mode==="shift"&&!isRevPlan(r.p))return;
     r.fail=false;
     if(!r.on||r.manual)return;
     const m=r.p.minutes||60;
@@ -2407,9 +2470,24 @@ function renderRsList(){
   const on=rsRows.filter(r=>r.on&&r.date);
   const ds=on.map(r=>r.date).sort();
   const off=(S.settings.rsOff||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(w=>"日月火水木金土"[w]).join("");
-  $("rsSub").textContent=on.length
-    ?(on.length+"件を "+mdOf(ds[0])+"〜"+mdOf(ds[ds.length-1])+" に振り分けます（1日 "+fmtMin(rsCapVal())+"まで"+(off?"・"+off+"は休み":"")+"）")
-    :"動かす予定がありません";
+  const shift=$("rsMode").value==="shift";
+  $("rsCapWrap").hidden=shift;
+  $("rsHelpShift").hidden=!shift;$("rsHelpFill").hidden=shift;
+  const sumBox=$("rsShiftSum");sumBox.innerHTML="";
+  if(shift){
+    const mv=rsShift?rsShift.moves.length:0;
+    $("rsSub").textContent=on.length?("期限切れ "+on.length+"件を入れて、これからの予定 "+mv+"件も順番どおり後ろへずらします"):"動かす予定がありません";
+    (rsShift?rsShift.summary:[]).forEach(x=>{
+      const dv=document.createElement("div");
+      dv.innerHTML='<span class="dot '+(x.sid?subjCls(x.sid):"")+'"></span> <b>'+esc(x.sid?subjName(x.sid):"科目なし")+"</b>：期限切れ "+x.over+"件を先頭に入れ、これからの予定 "+x.fut+"件を後ろへ"+
+        (x.lastOld&&x.lastNew?"（最後の予定 "+ymdS(x.lastOld)+" → <b>"+ymdS(x.lastNew)+"</b>）":(x.lastNew?"（"+ymdS(x.lastNew)+"まで）":""));
+      sumBox.appendChild(dv);
+    });
+  }else{
+    $("rsSub").textContent=on.length
+      ?(on.length+"件を "+mdOf(ds[0])+"〜"+mdOf(ds[ds.length-1])+" に振り分けます（1日 "+fmtMin(rsCapVal())+"まで"+(off?"・"+off+"は休み":"")+"）")
+      :"動かす予定がありません";
+  }
   rsRows.forEach(r=>{
     const p=r.p,row=document.createElement("div");row.className="rs-row"+(r.on?"":" off");
     const cb=document.createElement("input");cb.type="checkbox";cb.checked=r.on;
@@ -2422,7 +2500,7 @@ function renderRsList(){
     row.appendChild(main);
     const mv=document.createElement("div");mv.className="rs-move";
     mv.innerHTML='<span class="rs-from">'+mdOf(p.date)+"</span><span>→</span>";
-    const di=document.createElement("input");di.type="date";di.value=r.date||"";di.min=todayStr();di.disabled=!r.on;
+    const di=document.createElement("input");di.type="date";di.value=r.date||"";di.min=todayStr();di.disabled=!r.on||(shift&&!isRevPlan(p));
     di.setAttribute("aria-label","新しい日付");
     di.addEventListener("change",()=>{
       if(!di.value)return;
@@ -2436,7 +2514,7 @@ function renderRsList(){
     }
     if(r.on&&r.date){
       const lab=document.createElement("span");lab.className="rs-auto";
-      lab.textContent="（"+"日月火水木金土"[dateOf(r.date).getDay()]+(r.manual?"・手動":"")+"）";
+      lab.textContent="（"+"日月火水木金土"[dateOf(r.date).getDay()]+(r.manual?"・手動":(shift&&!isRevPlan(p)?"・順番どおり":""))+"）";
       mv.appendChild(lab);
     }
     row.appendChild(mv);
@@ -2448,7 +2526,7 @@ $("btnResched").addEventListener("click",openResched);
 $("rsCancel").addEventListener("click",closeResched);
 $("rsOverlay").addEventListener("click",e=>{if(e.target===$("rsOverlay"))closeResched();});
 $("rsStart").addEventListener("change",()=>{rsCompute();renderRsList();});
-$("rsMode").addEventListener("change",()=>{S.settings.rsMode=$("rsMode").value;save();rsCompute();renderRsList();});
+$("rsMode").addEventListener("change",()=>{S.settings.rsMode2=$("rsMode").value;save();rsCompute();renderRsList();});
 $("rsCap").addEventListener("change",()=>{
   const v=parseInt($("rsCap").value,10);
   if(v>=30){S.settings.rsCap=v;save();}
@@ -2457,6 +2535,7 @@ $("rsCap").addEventListener("change",()=>{
 $("rsApply").addEventListener("click",()=>{
   const on=rsRows.filter(r=>r.on&&r.date);
   if(!on.length)return;
+  if($("rsMode").value==="shift"){applyShift(on);return;}
   autoBackupNow("rs");
   // 元に戻せるように、動かす前の日付とコマを控える
   on.forEach(r=>{S.rsRepair.cands[r.p.id]={from:r.p.date,slot:typeof r.p.slot==="number"?r.p.slot:null,src:"rs"};});
@@ -2474,6 +2553,26 @@ $("rsApply").addEventListener("click",()=>{
   closeResched();save();renderAll();
   toast(n+"件の予定をリスケしました");
 });
+
+function applyShift(on){
+  autoBackupNow("rs");
+  const all=on.map(r=>({p:r.p,date:r.date,slot:(!isRevPlan(r.p)&&typeof r.slot==="number")?r.slot:null}))
+    .concat(rsShift?rsShift.moves:[]);
+  // 元に戻せるように、動かす前の日付とコマを控える
+  all.forEach(m=>{S.rsRepair.cands[m.p.id]={from:m.p.date,slot:typeof m.p.slot==="number"?m.p.slot:null,src:"rs"};});
+  // 関係する日の予定は、今見えているコマで固定してから動かす
+  const days={};all.forEach(m=>{days[m.date]=1;days[m.p.date]=1;});
+  Object.keys(days).forEach(d=>{planSlots(S.plans.filter(p=>p.date===d)).forEach(x=>{x.p.slot=x.s;});});
+  const later=[];
+  all.forEach(m=>{m.p.date=m.date;if(typeof m.slot==="number")m.p.slot=m.slot;else later.push(m.p);});
+  later.forEach(p=>{
+    const used={};S.plans.forEach(x=>{if(x!==p&&x.date===p.date&&typeof x.slot==="number")used[x.slot]=1;});
+    let sl=0;while(used[sl])sl++;p.slot=sl;
+  });
+  const n=on.length,m=rsShift?rsShift.moves.length:0;
+  closeResched();save();renderAll();
+  toast(n+"件をリスケし、これからの予定 "+m+"件を順番どおりにずらしました");
+}
 
 /* ---------- リスケを元に戻す ---------- */
 function rpCands(){
