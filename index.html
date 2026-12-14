@@ -455,7 +455,16 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 .rs-move input{min-height:38px;width:150px;padding:4px 8px;font-size:14px}
 .rs-from{color:var(--ink-3);text-decoration:line-through}
 .rs-auto{font-size:10px;color:var(--ink-3)}
+.rs-fail{font-size:12px;color:var(--danger)}
+.rs-to{color:var(--boki);font-weight:600}
+.rs-src{font-size:10px;color:var(--ink-3);border:1px solid var(--border);border-radius:5px;padding:0 5px}
+.rs-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 0}
+.rs-tools .btn{min-height:40px;font-size:14px;padding:0 14px}
+.rs-bar.fix{background:var(--scs,var(--amber-soft))}
+.rs-bar .bar-acts{display:flex;gap:6px}
 #btnResched{margin-left:auto}
+#btnRsUndo{margin-left:auto}
+#btnRsUndo:not([hidden])+#btnResched{margin-left:0}
 #btnResched+#btnEditMode{margin-left:0}
 /* 必要なペース */
 .np-ok,.np-ng{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;margin-left:4px}
@@ -566,6 +575,7 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
         <button data-m="week" class="on">週間（時間割）</button>
         <button data-m="month">月間</button>
       </div>
+      <button class="editbtn" id="btnRsUndo" hidden>リスケを元に戻す</button>
       <button class="editbtn" id="btnResched">リスケ</button>
       <button class="editbtn" id="btnEditMode" aria-pressed="false">編集</button>
     </div>
@@ -822,7 +832,7 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
     </div>
     <hr class="soft">
     <h2>自動バックアップ</h2>
-    <p class="muted">この端末の中に、1日1回のバックアップを最大5世代ぶん自動で保存しています。操作ミスで記録が消えた場合はここから戻せます。</p>
+    <p class="muted">この端末の中に、1日1回のバックアップと、リスケや取り込みの直前のバックアップを、合わせて最大6つ自動で保存しています。操作ミスで記録が消えた場合はここから戻せます。</p>
     <div class="muted" id="backupInfo" style="margin-bottom:10px"></div>
     <div class="timer-ctl" style="justify-content:flex-start">
       <button class="btn" id="btnBackupNow">今すぐバックアップ</button>
@@ -839,18 +849,39 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 <div class="tooltip" id="tooltip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<div class="overlay" id="rpOverlay">
+  <div class="modal rs-modal">
+    <h2>予定を元の日付に戻す</h2>
+    <div class="mdate" id="rpSub"></div>
+    <div class="rs-tools">
+      <button class="btn" id="rpAll">すべて選ぶ</button>
+      <button class="btn" id="rpNone">すべて外す</button>
+      <button class="btn" id="rpPdf">標準日程表PDFでも照合</button>
+      <input type="file" id="rpFile" accept="application/pdf,.pdf" hidden>
+      <span class="muted" id="rpMsg"></span>
+    </div>
+    <div class="rs-list" id="rpList"></div>
+    <p class="muted" style="margin:0 0 6px">「バックアップ」はこのiPadの自動バックアップに残っていた、リスケ前の日付です。「日程表」は選んだ標準日程表PDFに書かれた日付です。戻す前に今のデータを自動でバックアップします。完了済みの予定は動かしません。</p>
+    <div class="timer-ctl" style="justify-content:flex-end">
+      <button class="btn ghost" id="rpCancel">キャンセル</button>
+      <button class="btn primary" id="rpApply">チェックした予定を戻す</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="rsOverlay">
   <div class="modal rs-modal">
     <h2>おまかせリスケ</h2>
     <div class="mdate" id="rsSub"></div>
     <div class="form-grid">
       <label class="f"><span>いつから入れる</span><select id="rsStart"><option value="today">今日から</option><option value="tomorrow">明日から</option></select></label>
+      <label class="f"><span>入れる日</span><select id="rsMode"><option value="empty">予定が入っていない日だけ</option><option value="cap">上限までなら予定がある日にも</option></select></label>
       <label class="f"><span>1日に入れる予定の上限（分）</span><input type="number" id="rsCap" min="30" max="900" step="30"></label>
     </div>
     <span class="klabel">休みにする曜日（予定を入れない）</span>
     <div class="kchips" id="rsOff"></div>
     <div class="rs-list" id="rsList"></div>
-    <p class="muted" style="margin:0 0 6px">古い予定から順に、上限を超えない日の空いているコマへ入れます。日付は手で変えることもでき、チェックを外した予定は動かしません。</p>
+    <p class="muted" style="margin:0 0 6px">古い予定から順に入れます。「予定が入っていない日だけ」なら、標準日程表などですでに入っている予定には重ねません。日付は手で変えることもでき、チェックを外した予定は動かしません。講義・答練の一覧で「済み」にした講義の予定は対象外です。リスケした後でも、週間タブの「リスケを元に戻す」で元の日付に戻せます。</p>
     <div class="timer-ctl" style="justify-content:flex-end">
       <button class="btn ghost" id="rsCancel">キャンセル</button>
       <button class="btn primary" id="rsApply">この内容でリスケ</button>
@@ -1030,6 +1061,9 @@ function normalizeState(st){
   if(typeof st.settings.ronbunDate!=="string")st.settings.ronbunDate=st.settings.targets.cpaBy||d.settings.ronbunDate;
   if(!Array.isArray(st.chapters))st.chapters=[];
   if(!st.curricula||typeof st.curricula!=="object"||Array.isArray(st.curricula))st.curricula={};
+  if(!st.rsRepair||typeof st.rsRepair!=="object")st.rsRepair={cands:{},bannerOff:false};
+  if(!st.rsRepair.cands||typeof st.rsRepair.cands!=="object")st.rsRepair.cands={};
+  if(st.settings.rsMode!=="cap")st.settings.rsMode="empty";
   if(!st.badges||typeof st.badges!=="object"){st.badges={};st.badgesSilent=true;}
   // 科目の色：未設定の科目には空いている色を順に割り当てる
   const usedC={};
@@ -1078,14 +1112,40 @@ function backupKeys(){
   }catch(e){return [];}
 }
 // 直近5世代を保持するバックアップ
-function autoBackupNow(){
+// tag付き（リスケや取り込みの直前）は、その日の分を上書きせず時刻付きで別に残す
+function autoBackupNow(tag){
   try{
     const raw=localStorage.getItem(KEY);
     if(!raw)return;
-    localStorage.setItem(BPREFIX+todayStr(),raw);
+    const d=new Date();
+    localStorage.setItem(BPREFIX+todayStr()+(tag?"_"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds()):""),raw);
     const ks=backupKeys();
-    while(ks.length>5)localStorage.removeItem(ks.shift());
+    while(ks.length>6)localStorage.removeItem(ks.shift());
   }catch(e){}
+}
+function bkLabel(k){
+  const t=k.slice(BPREFIX.length);
+  return t.slice(0,10).replace(/-/g,"/")+(t.length>11?" "+t.slice(11,13)+":"+t.slice(13,15):"");
+}
+// リスケで動いた予定を、自動バックアップから探す（古いバックアップの日付を優先）
+function scanRsRepair(cur){
+  const out={};
+  if(!cur||!Array.isArray(cur.plans))return out;
+  const byId={};
+  cur.plans.forEach(p=>{if(p&&p.id)byId[p.id]=p;});
+  backupKeys().forEach(k=>{
+    const bd=k.slice(BPREFIX.length,BPREFIX.length+10);
+    let B=null;
+    try{B=JSON.parse(localStorage.getItem(k));}catch(e){return;}
+    if(!B||!Array.isArray(B.plans))return;
+    B.plans.forEach(bp=>{
+      if(!bp||!bp.id||bp.done||!bp.date||bp.date>=bd||out[bp.id])return;
+      const p=byId[bp.id];
+      if(!p||p.done||!p.date||p.date<=bp.date)return;
+      out[bp.id]={from:bp.date,slot:typeof bp.slot==="number"?bp.slot:null,src:"bk"};
+    });
+  });
+  return out;
 }
 // 起動時に1日1回
 function autoBackup(){
@@ -1094,9 +1154,17 @@ function autoBackup(){
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null;}
+// 古いバックアップが入れ替わる前に、リスケ前の日付を控えておく
+let rsFound={};
+try{rsFound=scanRsRepair(S);}catch(e){rsFound={};}
 autoBackup();
 S=normalizeState(S);
 const save=()=>{curIdx=null;localStorage.setItem(KEY,JSON.stringify(S));};
+(function(){
+  let add=0;
+  Object.keys(rsFound).forEach(id=>{if(!S.rsRepair.cands[id]){S.rsRepair.cands[id]=rsFound[id];add++;}});
+  if(add)save();
+})();
 
 const subjById=id=>S.subjects.find(s=>s.id===id);
 const subjName=id=>{const s=subjById(id);return s?s.name:"（削除済み）";};
@@ -2211,9 +2279,22 @@ function renderTodayPlans(){
   const todays=planSlots(S.plans.filter(p=>p.date===t)).sort((a,b)=>a.s-b.s);
   const lateAll=rsTargets();
   const late=lateAll.slice(0,10);
+  const fixN=rpCands().filter(x=>x.src==="bk").length;
+  if(fixN&&!S.rsRepair.bannerOff){
+    const fb=document.createElement("div");fb.className="rs-bar fix";
+    fb.innerHTML="<span>おまかせリスケで動いた予定が <b>"+fixN+"件</b> 見つかりました。元の日付に戻せます</span>";
+    const acts=document.createElement("div");acts.className="bar-acts";
+    const b1=document.createElement("button");b1.type="button";b1.className="tp-btn go";b1.textContent="確認する";
+    b1.addEventListener("click",()=>openRepair());
+    const b2=document.createElement("button");b2.type="button";b2.className="tp-btn";b2.textContent="閉じる";
+    b2.addEventListener("click",()=>{S.rsRepair.bannerOff=true;save();renderTodayPlans();});
+    acts.appendChild(b1);acts.appendChild(b2);fb.appendChild(acts);
+    box.appendChild(fb);
+  }
   $("tpNote").textContent=todays.length?("残り "+todays.filter(x=>!x.p.done).length+" / "+todays.length+"件"):"";
   if(!todays.length&&!late.length){
-    box.innerHTML='<div class="empty">今日の予定はありません。週間タブの時間割から追加できます。</div>';
+    const e=document.createElement("div");e.className="empty";e.textContent="今日の予定はありません。週間タブの時間割から追加できます。";
+    box.appendChild(e);
     return;
   }
   if(lateAll.length){
@@ -2265,7 +2346,7 @@ function tpRow(p,s,isLate){
 let rsRows=[];
 function rsTargets(){
   const t=todayStr();
-  return S.plans.filter(p=>!p.done&&p.date<t)
+  return S.plans.filter(p=>!p.done&&p.date<t&&!(planStepEntry(p)&&planStepEntry(p).done))
     .sort((a,b)=>a.date<b.date?-1:(a.date>b.date?1:((a.slot||0)-(b.slot||0))));
 }
 function rsCapVal(){return Math.max(30,parseInt($("rsCap").value,10)||180);}
@@ -2274,6 +2355,7 @@ function openResched(){
   if(!list.length){toast("期限切れの予定はありません");return;}
   rsRows=list.map(p=>({p:p,on:true,date:"",manual:false}));
   $("rsStart").value="today";
+  $("rsMode").value=S.settings.rsMode||"empty";
   $("rsCap").value=S.settings.rsCap||Math.max(60,Math.round(dayTarget()/30)*30)||180;
   renderRsOff();rsCompute();renderRsList();
   $("rsOverlay").classList.add("on");
@@ -2298,23 +2380,25 @@ function renderRsOff(){
 function rsCompute(){
   const t=todayStr();
   const start=$("rsStart").value==="tomorrow"?addDays(t,1):t;
-  const cap=rsCapVal(),off=S.settings.rsOff||[];
+  const cap=rsCapVal(),off=S.settings.rsOff||[],emptyOnly=$("rsMode").value!=="cap";
   const moving={};rsRows.forEach(r=>{moving[r.p.id]=1;});
-  const load={};
-  S.plans.forEach(p=>{if(!moving[p.id]&&p.date>=start)load[p.date]=(load[p.date]||0)+(p.minutes||60);});
+  const load={},busy={};
+  S.plans.forEach(p=>{if(!moving[p.id]&&p.date>=start){load[p.date]=(load[p.date]||0)+(p.minutes||60);busy[p.date]=1;}});
   // 手で日付を決めた予定を先に置く
   rsRows.forEach(r=>{if(r.on&&r.manual&&r.date)load[r.date]=(load[r.date]||0)+(r.p.minutes||60);});
   rsRows.forEach(r=>{
+    r.fail=false;
     if(!r.on||r.manual)return;
     const m=r.p.minutes||60;
-    let d=start;
-    for(let i=0;i<180;i++){
-      if(off.indexOf(dateOf(d).getDay())<0){
+    let d=start,ok=false;
+    for(let i=0;i<730;i++){
+      if(off.indexOf(dateOf(d).getDay())<0&&!(emptyOnly&&busy[d])){
         const l=load[d]||0;
-        if(l===0||l+m<=cap)break;
+        if(l===0||l+m<=cap){ok=true;break;}
       }
       d=addDays(d,1);
     }
+    if(!ok){r.date="";r.fail=true;return;}
     r.date=d;load[d]=(load[d]||0)+m;
   });
 }
@@ -2345,6 +2429,11 @@ function renderRsList(){
       r.date=di.value;r.manual=true;rsCompute();renderRsList();
     });
     mv.appendChild(di);
+    if(r.on&&r.fail){
+      const lab=document.createElement("span");lab.className="rs-fail";
+      lab.textContent="入れられる日がありません";
+      mv.appendChild(lab);
+    }
     if(r.on&&r.date){
       const lab=document.createElement("span");lab.className="rs-auto";
       lab.textContent="（"+"日月火水木金土"[dateOf(r.date).getDay()]+(r.manual?"・手動":"")+"）";
@@ -2359,6 +2448,7 @@ $("btnResched").addEventListener("click",openResched);
 $("rsCancel").addEventListener("click",closeResched);
 $("rsOverlay").addEventListener("click",e=>{if(e.target===$("rsOverlay"))closeResched();});
 $("rsStart").addEventListener("change",()=>{rsCompute();renderRsList();});
+$("rsMode").addEventListener("change",()=>{S.settings.rsMode=$("rsMode").value;save();rsCompute();renderRsList();});
 $("rsCap").addEventListener("change",()=>{
   const v=parseInt($("rsCap").value,10);
   if(v>=30){S.settings.rsCap=v;save();}
@@ -2367,7 +2457,9 @@ $("rsCap").addEventListener("change",()=>{
 $("rsApply").addEventListener("click",()=>{
   const on=rsRows.filter(r=>r.on&&r.date);
   if(!on.length)return;
-  autoBackupNow();
+  autoBackupNow("rs");
+  // 元に戻せるように、動かす前の日付とコマを控える
+  on.forEach(r=>{S.rsRepair.cands[r.p.id]={from:r.p.date,slot:typeof r.p.slot==="number"?r.p.slot:null,src:"rs"};});
   const byDate={};
   on.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r.p);});
   Object.keys(byDate).forEach(d=>{
@@ -2381,6 +2473,95 @@ $("rsApply").addEventListener("click",()=>{
   const n=on.length;
   closeResched();save();renderAll();
   toast(n+"件の予定をリスケしました");
+});
+
+/* ---------- リスケを元に戻す ---------- */
+function rpCands(){
+  const out=[];
+  Object.keys(S.rsRepair.cands).forEach(id=>{
+    const c=S.rsRepair.cands[id],p=S.plans.find(x=>x.id===id);
+    if(!p||p.done||!c||!c.from||p.date===c.from)return;
+    out.push({p:p,from:c.from,slot:c.slot,src:c.src||"bk"});
+  });
+  return out;
+}
+let rpRows=[];
+function openRepair(){
+  rpRows=rpCands().map(x=>({p:x.p,from:x.from,slot:x.slot,src:x.src,on:true}));
+  $("rpMsg").textContent="";
+  renderRepair();
+  $("rpOverlay").classList.add("on");
+}
+function renderRepair(){
+  rpRows.sort((a,b)=>a.from<b.from?-1:(a.from>b.from?1:0));
+  const box=$("rpList");box.innerHTML="";
+  const on=rpRows.filter(r=>r.on);
+  $("rpSub").textContent=rpRows.length?(rpRows.length+"件見つかりました。チェックした "+on.length+"件を元の日付に戻します。"):
+    "自動バックアップからは、戻す予定が見つかりませんでした。標準日程表PDFを選ぶと、日程表の日付と照らし合わせます。";
+  rpRows.forEach(r=>{
+    const p=r.p,row=document.createElement("div");row.className="rs-row"+(r.on?"":" off");
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=r.on;
+    cb.setAttribute("aria-label",(p.text||subjName(p.subjectId))+"を戻す");
+    cb.addEventListener("change",()=>{r.on=cb.checked;renderRepair();});
+    row.appendChild(cb);
+    const main=document.createElement("div");main.className="rs-main";
+    main.innerHTML="<b><span class=\"dot "+(p.subjectId?subjCls(p.subjectId):"")+"\"></span>"+esc(p.subjectId?subjName(p.subjectId):"予定")+"</b><small>"+
+      esc([p.kind,chapterName(p.chapterId),p.text,(p.minutes||60)+"分"].filter(Boolean).join("・"))+"</small>";
+    row.appendChild(main);
+    const mv=document.createElement("div");mv.className="rs-move";
+    const wd=ds=>"日月火水木金土"[dateOf(ds).getDay()];
+    mv.innerHTML='<span class="rs-from">'+mdOf(p.date)+"（"+wd(p.date)+'）</span><span>→</span><span class="rs-to">'+mdOf(r.from)+"（"+wd(r.from)+"）</span>"+
+      '<span class="rs-src">'+(r.src==="pdf"?"日程表":(r.src==="rs"?"直前のリスケ":"バックアップ"))+"</span>";
+    row.appendChild(mv);
+    box.appendChild(row);
+  });
+  $("rpApply").disabled=!on.length;
+}
+function closeRepair(){$("rpOverlay").classList.remove("on");rpRows=[];}
+$("btnRsUndo").addEventListener("click",()=>openRepair());
+$("rpCancel").addEventListener("click",closeRepair);
+$("rpOverlay").addEventListener("click",e=>{if(e.target===$("rpOverlay"))closeRepair();});
+$("rpAll").addEventListener("click",()=>{rpRows.forEach(r=>{r.on=true;});renderRepair();});
+$("rpNone").addEventListener("click",()=>{rpRows.forEach(r=>{r.on=false;});renderRepair();});
+$("rpPdf").addEventListener("click",()=>$("rpFile").click());
+$("rpFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";
+  if(!file)return;
+  $("rpMsg").textContent="日程表を読み取っています…";
+  try{
+    await ensurePdfJs();
+    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    const list=parseScheduleText(await extractDocText(doc));
+    const nt=x=>String(x||"").replace(/[\s　]+/g," ").trim();
+    let add=0,same=0;
+    list.forEach(d=>{
+      if(!d.date||!d.text)return;
+      const hits=S.plans.filter(p=>!p.done&&(p.subjectId||"")===(d.subjectId||"")&&nt(p.text)===nt(d.text));
+      if(hits.length!==1)return;
+      const p=hits[0];
+      if(p.date===d.date){same++;return;}
+      if(rpRows.some(r=>r.p===p))return;
+      rpRows.push({p:p,from:d.date,slot:null,src:"pdf",on:true});add++;
+    });
+    $("rpMsg").textContent="日程表と照合：日付が違う予定 "+add+"件を追加しました（日程表どおり "+same+"件）";
+  }catch(err){
+    $("rpMsg").textContent="読み取れませんでした："+(err&&err.message?err.message:String(err));
+  }
+  renderRepair();
+});
+$("rpApply").addEventListener("click",()=>{
+  const on=rpRows.filter(r=>r.on);
+  if(!on.length)return;
+  autoBackupNow("fix");
+  on.forEach(r=>{
+    r.p.date=r.from;
+    if(typeof r.slot==="number")r.p.slot=r.slot;else delete r.p.slot;
+    delete S.rsRepair.cands[r.p.id];
+  });
+  S.rsRepair.bannerOff=true;
+  const n=on.length;
+  closeRepair();save();renderAll();
+  toast(n+"件の予定を元の日付に戻しました");
 });
 
 /* ---------- 合格目安時間までに必要なペース ---------- */
@@ -3501,7 +3682,7 @@ function renderBackupInfo(){
   const lines=ks.slice().reverse().map(k=>{
     let n="?";
     try{n=(JSON.parse(localStorage.getItem(k)).sessions||[]).length;}catch(e){}
-    return k.slice(BPREFIX.length).replace(/-/g,"/")+"（記録 "+n+"件）";
+    return bkLabel(k)+"（記録 "+n+"件）";
   });
   $("backupInfo").textContent="保存済み: "+lines.join(" ／ ");
 }
@@ -3515,7 +3696,7 @@ $("btnRestore").addEventListener("click",()=>{
   const latest=ks[ks.length-1];
   let n="?";
   try{n=(JSON.parse(localStorage.getItem(latest)).sessions||[]).length;}catch(e){}
-  if(!confirm(latest.slice(BPREFIX.length).replace(/-/g,"/")+" のバックアップ（記録 "+n+"件）に戻します。\n現在のデータは置き換わります。よろしいですか？"))return;
+  if(!confirm(bkLabel(latest)+" のバックアップ（記録 "+n+"件）に戻します。\n現在のデータは置き換わります。よろしいですか？"))return;
   try{
     const d=JSON.parse(localStorage.getItem(latest));
     S=normalizeState(d);
@@ -3552,6 +3733,7 @@ $("btnReset").addEventListener("click",()=>{
 /* ---------- render all ---------- */
 function renderAll(){
   curIdx=null;
+  $("btnRsUndo").hidden=!rpCands().length;
   const d=new Date();
   $("todayDate").textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+"日月火水木金土"[d.getDay()]+"）";
   fillSubjectSelect($("timerSubject"));
@@ -4129,7 +4311,7 @@ function matchChapter(old,news){
 $("curImpCancel").addEventListener("click",()=>{curPending=[];$("curImpOverlay").classList.remove("on");});
 $("curImpOk").addEventListener("click",async()=>{
   if(curPending.some(it=>!it.sid)){alert("どの科目に入れるかを選んでください");return;}
-  autoBackupNow();
+  autoBackupNow("cur");
   const msgs=[];
   for(const it of curPending){
     const r=it.res,sid=it.sid;

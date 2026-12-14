@@ -1,4 +1,4 @@
-const CACHE = "study-tracker-v21";
+const CACHE = "study-tracker-v22";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
