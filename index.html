@@ -296,6 +296,44 @@ textarea{font:inherit;background:var(--card);color:inherit;border:1px solid var(
 .draft-head{display:flex;align-items:baseline;gap:10px;margin:16px 0 6px;flex-wrap:wrap}
 .drow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-soft)}
 .drow input,.drow select{min-height:40px}
+.focus{position:fixed;inset:0;z-index:90;background:#0e0e10;color:#e9e9ec;display:none;flex-direction:column;align-items:stretch;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;font-family:inherit;
+  --dw:min(12.4vw,21vh);--dh:calc(var(--dw)*1.42);--fs:calc(var(--dw)*1.12);--r:calc(var(--dw)*.09)}
+.focus.on{display:flex}
+.focus .fo-top,.focus .fo-ctl,.focus .fo-hint{transition:opacity .4s}
+.focus.idle .fo-top,.focus.idle .fo-ctl{opacity:0;pointer-events:none}
+.focus:not(.idle) .fo-hint{opacity:0}
+.fo-top{display:flex;align-items:center;gap:12px}
+.fo-now{flex:1;text-align:center;color:#8b8b93;font-size:15px;font-variant-numeric:tabular-nums}
+.fo-seg{display:inline-flex;border:1px solid #3a3a40;border-radius:10px;overflow:hidden}
+.fo-seg button{border:none;background:none;color:#9a9aa2;padding:0 16px;min-height:42px;font-size:14px;cursor:pointer;font-family:inherit}
+.fo-seg button.on{background:#e9e9ec;color:#0e0e10;font-weight:600}
+.fo-btn{min-height:48px;padding:0 22px;border-radius:12px;border:1px solid #3a3a40;background:#1c1c20;color:#e9e9ec;font-size:16px;cursor:pointer;font-family:inherit}
+.fo-btn.go{background:#1D8A56;border-color:#1D8A56;color:#fff;font-weight:600}
+.fo-btn.stop{background:#b23b3b;border-color:#b23b3b;color:#fff;font-weight:600}
+.fo-btn.warn{background:#B7791F;border-color:#B7791F;color:#fff;font-weight:600}
+.fo-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;flex:1}
+.fo-clock{display:flex;align-items:center;justify-content:center}
+.fo-colon{font-size:calc(var(--fs)*.62);color:#55555c;margin:0 .4vw;font-weight:700;transform:translateY(-6%)}
+.fd{position:relative;width:var(--dw);height:var(--dh);margin:0 .5vw;perspective:calc(var(--dh)*4)}
+.fd::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(2px,.25vw);transform:translateY(-50%);background:#0e0e10;z-index:6}
+.fd-h{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#232327;color:#f1f1f3;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fd-h span{position:absolute;left:0;right:0;height:200%;display:flex;align-items:center;justify-content:center;font-size:var(--fs);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0}
+.s-top,.f-top{top:0;border-radius:var(--r) var(--r) 0 0;transform-origin:50% 100%}
+.s-bot,.f-bot{bottom:0;border-radius:0 0 var(--r) var(--r);transform-origin:50% 0}
+.s-top span,.f-top span{top:0}
+.s-bot span,.f-bot span{top:-100%}
+.s-bot,.f-bot{background:#26262b}
+.f-top,.f-bot{visibility:hidden;z-index:3}
+.fd.go .f-top{visibility:visible;animation:foTop .28s ease-in forwards}
+.fd.go .f-bot{visibility:visible;transform:rotateX(90deg);animation:foBot .28s ease-out .28s forwards}
+@keyframes foTop{from{transform:rotateX(0)}to{transform:rotateX(-90deg)}}
+@keyframes foBot{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+@media (prefers-reduced-motion:reduce){.fd.go .f-top,.fd.go .f-bot{animation:none;visibility:hidden}}
+.focus.brk .fd-h{color:#e0b25e}
+.fo-subj{font-size:clamp(18px,2.6vw,28px);font-weight:600;letter-spacing:.04em;text-align:center}
+.fo-sub{font-size:clamp(14px,1.8vw,18px);color:#8b8b93;text-align:center;min-height:1.4em;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fo-ctl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.fo-hint{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;color:#55555c;font-size:13px;pointer-events:none;transition:opacity .4s}
 .draft-align{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);margin:0 0 6px;cursor:pointer}
 .draft-align input{width:20px;height:20px;accent-color:var(--boki);margin:0}
 .draft-tag{font-size:11px;color:var(--boki);border:1px solid var(--boki);border-radius:6px;padding:1px 7px;white-space:nowrap}
@@ -559,6 +597,7 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
       <button class="btn warn" id="btnBreak" disabled>休憩</button>
       <button class="btn stop" id="btnStop" disabled>終了して記録</button>
       <button class="btn ghost" id="btnCancel" disabled>破棄</button>
+      <button class="btn" id="btnFocus">集中モード</button>
     </div>
   </div>
 
@@ -878,6 +917,25 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 </div>
 <div class="tooltip" id="tooltip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="focus" id="focusOverlay" role="dialog" aria-label="集中モード">
+  <div class="fo-top">
+    <div class="fo-seg" id="foSeg"><button type="button" data-m="timer">タイマー</button><button type="button" data-m="clock">時計</button></div>
+    <span class="fo-now" id="foNow"></span>
+    <button type="button" class="fo-btn" id="foClose">閉じる</button>
+  </div>
+  <div class="fo-main">
+    <div class="fo-clock" id="foClock" aria-live="off"></div>
+    <div class="fo-subj" id="foSubj"></div>
+    <div class="fo-sub" id="foSub"></div>
+  </div>
+  <div class="fo-ctl">
+    <button type="button" class="fo-btn go" id="foStart">開始</button>
+    <button type="button" class="fo-btn" id="foBreak">休憩</button>
+    <button type="button" class="fo-btn stop" id="foStop">終了して記録</button>
+  </div>
+  <div class="fo-hint" id="foHint">画面をタップすると操作ボタンが出ます</div>
+</div>
 
 <div class="overlay" id="ptOverlay">
   <div class="modal rs-modal">
@@ -2616,6 +2674,101 @@ function applyShift(on){
   closeResched();save();renderAll();
   toast(n+"件をリスケし、これからの予定 "+m+"件を順番どおりにずらしました");
 }
+
+/* ---------- 集中モード（フリップ時計） ---------- */
+let foMode="timer",foTimer=null,foLock=null,foIdleT=null,foDigits=[];
+function foBuild(){
+  const box=$("foClock");box.innerHTML="";foDigits=[];
+  for(let i=0;i<6;i++){
+    if(i===2||i===4){const c=document.createElement("div");c.className="fo-colon";c.textContent=":";box.appendChild(c);}
+    const d=document.createElement("div");d.className="fd";
+    d.innerHTML='<div class="fd-h s-top"><span></span></div><div class="fd-h s-bot"><span></span></div>'+
+      '<div class="fd-h f-top"><span></span></div><div class="fd-h f-bot"><span></span></div>';
+    box.appendChild(d);
+    foDigits.push({el:d,v:null,t:0,st:d.querySelector(".s-top span"),sb:d.querySelector(".s-bot span"),ft:d.querySelector(".f-top span"),fb:d.querySelector(".f-bot span")});
+  }
+}
+// 数字が変わったら、上半分が倒れて下半分が出てくる
+function foSet(dg,v,anim){
+  if(dg.v===v)return;
+  const old=dg.v===null?v:dg.v;dg.v=v;
+  clearTimeout(dg.t);
+  dg.st.textContent=v;
+  if(!anim||old===v){dg.sb.textContent=v;dg.el.classList.remove("go");return;}
+  dg.sb.textContent=old;dg.ft.textContent=old;dg.fb.textContent=v;
+  dg.el.classList.remove("go");void dg.el.offsetWidth;dg.el.classList.add("go");
+  dg.t=setTimeout(()=>{dg.sb.textContent=v;dg.el.classList.remove("go");},600);
+}
+function foRender(anim){
+  const t=S.timer;
+  let v;
+  if(foMode==="timer"){const sec=timerElapsedSec();v=[Math.floor(sec/3600)%100,Math.floor(sec%3600/60),sec%60];}
+  else{const d=new Date();v=[d.getHours(),d.getMinutes(),d.getSeconds()];}
+  const str=v.map(pad).join("");
+  for(let i=0;i<6;i++)foSet(foDigits[i],str[i],anim!==false&&document.visibilityState==="visible");
+  const now=new Date();
+  $("foNow").textContent=foMode==="timer"?now.getHours()+":"+pad(now.getMinutes()):"";
+  $("focusOverlay").classList.toggle("brk",!!(t.running&&t.onBreak));
+  if(t.running){
+    $("foSubj").textContent=subjName(t.subjectId)+(t.kind?"・"+t.kind:"");
+    $("foSub").textContent=t.onBreak?"休憩中（"+fmtMin(Math.floor(restMs()/60000))+"）":
+      (foMode==="clock"?"計測中 "+hms(timerElapsedSec()):(t.memo||""));
+  }else{
+    $("foSubj").textContent=foMode==="timer"?"タイマーは止まっています":"";
+    $("foSub").textContent=foMode==="timer"?"「開始」でタイマーの科目・学習タイプのまま計測します":"";
+  }
+  $("foStart").hidden=t.running;
+  $("foBreak").hidden=!t.running;$("foStop").hidden=!t.running;
+  $("foBreak").textContent=t.onBreak?"再開":"休憩";
+  $("foBreak").className="fo-btn "+(t.onBreak?"go":"warn");
+  document.querySelectorAll("#foSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===foMode));
+}
+function foPoke(){
+  const o=$("focusOverlay");o.classList.remove("idle");
+  clearTimeout(foIdleT);foIdleT=setTimeout(()=>o.classList.add("idle"),4000);
+}
+async function foWake(){
+  try{if("wakeLock" in navigator){foLock=await navigator.wakeLock.request("screen");}}catch(e){foLock=null;}
+}
+function foRelease(){try{if(foLock){foLock.release();foLock=null;}}catch(e){foLock=null;}}
+function foFull(){
+  const el=document.documentElement;
+  try{
+    const r=el.requestFullscreen?el.requestFullscreen():(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);
+    if(r&&r.catch)r.catch(()=>{});
+  }catch(e){}
+}
+function foExitFull(){
+  try{
+    if(document.fullscreenElement&&document.exitFullscreen){const r=document.exitFullscreen();if(r&&r.catch)r.catch(()=>{});}
+    else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
+  }catch(e){}
+}
+function openFocus(){
+  foMode=S.timer.running?"timer":"clock";
+  foBuild();
+  $("focusOverlay").classList.add("on");document.body.style.overflow="hidden";
+  foRender(false);
+  clearInterval(foTimer);foTimer=setInterval(()=>foRender(true),200);
+  foFull();foWake();foPoke();
+}
+function closeFocus(){
+  clearInterval(foTimer);foTimer=null;clearTimeout(foIdleT);
+  $("focusOverlay").classList.remove("on","idle");document.body.style.overflow="";
+  foRelease();foExitFull();
+}
+$("btnFocus").addEventListener("click",openFocus);
+$("foClose").addEventListener("click",e=>{e.stopPropagation();closeFocus();});
+$("focusOverlay").addEventListener("pointerdown",foPoke);
+$("focusOverlay").addEventListener("mousemove",foPoke);
+document.querySelectorAll("#foSeg button").forEach(b=>b.addEventListener("click",()=>{foMode=b.dataset.m;foRender(false);foPoke();}));
+$("foStart").addEventListener("click",()=>{$("btnStart").click();if(S.timer.running)foMode="timer";foRender(false);foPoke();});
+$("foBreak").addEventListener("click",()=>{$("btnBreak").click();foRender(true);foPoke();});
+$("foStop").addEventListener("click",()=>{closeFocus();$("btnStop").click();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("focusOverlay").classList.contains("on"))closeFocus();});
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&$("focusOverlay").classList.contains("on")){foWake();foRender(false);}
+});
 
 /* ---------- 変更ファイル（Claudeが作った予定の追加・移動） ---------- */
 // 形式: {kind:"benkyo-kanri-patch",version:1,title,ops:[{op:"move",id,expect:{text},date,slot?},{op:"add",plan:{date,subjectId,minutes,text,kind}}]}
