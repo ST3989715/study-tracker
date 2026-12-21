@@ -616,7 +616,10 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
       <button class="btn" id="btnPdfPick">PDFを選択</button>
       <input type="file" id="pdfFile" accept="application/pdf" style="display:none">
       <button class="btn" id="btnParseText">貼り付けテキストから作成</button>
+      <button class="btn" id="btnPatchPick">変更ファイルを読み込む</button>
+      <input type="file" id="patchFile" accept="application/json,.json" style="display:none">
     </div>
+    <p class="muted" style="margin:8px 0 0">「変更ファイル」は、Claudeが作った予定の追加・日付の変更をまとめたファイルです。読み込むと内容を一覧で確認してから反映できます（反映前に自動でバックアップします）。</p>
     <label class="f" style="margin-top:12px"><span>テキスト貼り付け欄（1行1件。例：9/1 財務会計論 講義① 180分）</span><textarea id="importText" rows="4"></textarea></label>
     <div id="draftArea"></div>
     <div id="pdfPreview"></div>
@@ -872,6 +875,23 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 </div>
 <div class="tooltip" id="tooltip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="overlay" id="ptOverlay">
+  <div class="modal rs-modal">
+    <h2 id="ptTitle">変更ファイルの内容</h2>
+    <div class="mdate" id="ptSub"></div>
+    <div class="rs-tools">
+      <button class="btn" id="ptAll">すべて選ぶ</button>
+      <button class="btn" id="ptNone">すべて外す</button>
+    </div>
+    <div class="rs-list" id="ptList"></div>
+    <p class="muted" style="margin:0 0 6px">チェックした変更だけを反映します。反映前に今のデータを自動でバックアップし、日付を動かした予定は週間タブの「リスケを元に戻す」でも元の日付に戻せます。</p>
+    <div class="timer-ctl" style="justify-content:flex-end">
+      <button class="btn ghost" id="ptCancel">キャンセル</button>
+      <button class="btn primary" id="ptApply">チェックした変更を反映</button>
+    </div>
+  </div>
+</div>
 
 <div class="overlay" id="rpOverlay">
   <div class="modal rs-modal">
@@ -2594,6 +2614,109 @@ function applyShift(on){
   toast(n+"件をリスケし、これからの予定 "+m+"件を順番どおりにずらしました");
 }
 
+/* ---------- 変更ファイル（Claudeが作った予定の追加・移動） ---------- */
+// 形式: {kind:"benkyo-kanri-patch",version:1,title,ops:[{op:"move",id,expect:{text},date,slot?},{op:"add",plan:{date,subjectId,minutes,text,kind}}]}
+let ptRows=[];
+function ptNorm(x){return String(x||"").replace(/[\s　]+/g," ").trim();}
+function ptBuild(patch){
+  const rows=[];
+  (patch.ops||[]).forEach(o=>{
+    if(o.op==="move"){
+      const p=S.plans.find(x=>x.id===o.id);
+      if(!p){rows.push({skip:"予定が見つかりません（削除済み？）",o:o,label:o.expect&&o.expect.text||o.id});return;}
+      if(o.expect&&o.expect.text&&ptNorm(p.text)!==ptNorm(o.expect.text)){rows.push({skip:"内容が変わっているため対象外",o:o,label:p.text});return;}
+      if(p.done){rows.push({skip:"完了済みなので動かしません",o:o,label:p.text,p:p});return;}
+      if(p.date===o.date){rows.push({skip:"すでにこの日付です",o:o,label:p.text,p:p});return;}
+      rows.push({type:"move",o:o,p:p,label:p.text,from:p.date,to:o.date,on:true});
+    }else if(o.op==="add"&&o.plan){
+      const n=o.plan;
+      if(!n.date||!(n.text||n.subjectId)){rows.push({skip:"日付か内容がありません",o:o,label:n.text||""});return;}
+      if(n.subjectId&&!S.subjects.some(x=>x.id===n.subjectId)){rows.push({skip:"科目が見つかりません",o:o,label:n.text});return;}
+      const same=S.plans.filter(x=>(x.subjectId||"")===(n.subjectId||"")&&ptNorm(x.text)===ptNorm(n.text));
+      if(same.length){
+        const p=same[0];
+        if(p.done||p.date===n.date){rows.push({skip:p.done?"登録済み（完了）":"登録済み",o:o,label:n.text,p:p});return;}
+        rows.push({type:"move",o:{date:n.date},p:p,label:p.text,from:p.date,to:n.date,on:true,note:"登録済みの予定の日付を合わせる"});
+        return;
+      }
+      rows.push({type:"add",o:o,plan:n,label:n.text,to:n.date,on:true});
+    }
+  });
+  return rows;
+}
+function renderPatch(){
+  const box=$("ptList");box.innerHTML="";
+  const act=ptRows.filter(r=>r.type),on=act.filter(r=>r.on);
+  const nA=on.filter(r=>r.type==="add").length,nM=on.filter(r=>r.type==="move").length,nS=ptRows.length-act.length;
+  $("ptSub").textContent="追加 "+nA+"件・日付の変更 "+nM+"件を反映します"+(nS?"（対象外 "+nS+"件）":"");
+  const wd=ds=>ds?mdOf(ds)+"（"+"日月火水木金土"[dateOf(ds).getDay()]+"）":"";
+  ptRows.slice().sort((a,b)=>((a.to||"")<(b.to||"")?-1:1)).forEach(r=>{
+    const row=document.createElement("div");row.className="rs-row"+(r.type&&r.on?"":" off");
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!(r.type&&r.on);cb.disabled=!r.type;
+    cb.setAttribute("aria-label",r.label+"を反映");
+    cb.addEventListener("change",()=>{r.on=cb.checked;renderPatch();});
+    row.appendChild(cb);
+    const sid=r.p?r.p.subjectId:(r.plan?r.plan.subjectId:"");
+    const main=document.createElement("div");main.className="rs-main";
+    main.innerHTML="<b><span class=\"dot "+(sid?subjCls(sid):"")+"\"></span>"+esc(sid?subjName(sid):"予定")+"</b><small>"+esc(r.label||"")+"</small>";
+    row.appendChild(main);
+    const mv=document.createElement("div");mv.className="rs-move";
+    if(r.type==="move")mv.innerHTML='<span class="rs-from">'+wd(r.from)+'</span><span>→</span><span class="rs-to">'+wd(r.to)+'</span><span class="rs-src">'+(r.note?"日付を合わせる":"日付の変更")+"</span>";
+    else if(r.type==="add")mv.innerHTML='<span class="rs-to">'+wd(r.to)+'</span><span class="rs-src">追加</span>';
+    else mv.innerHTML='<span class="rs-auto">'+esc(r.skip)+"</span>";
+    row.appendChild(mv);
+    box.appendChild(row);
+  });
+  $("ptApply").disabled=!on.length;
+}
+function closePatch(){$("ptOverlay").classList.remove("on");ptRows=[];}
+$("btnPatchPick").addEventListener("click",()=>$("patchFile").click());
+$("patchFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";
+  if(!file)return;
+  let patch=null;
+  try{patch=JSON.parse(await file.text());}catch(err){alert("ファイルを読み込めませんでした");return;}
+  if(!patch||patch.kind!=="benkyo-kanri-patch"||!Array.isArray(patch.ops)){
+    alert("変更ファイルではありません。データ全体を戻すときは、設定タブの「インポート」を使ってください。");return;
+  }
+  ptRows=ptBuild(patch);
+  $("ptTitle").textContent=patch.title||"変更ファイルの内容";
+  renderPatch();
+  $("ptOverlay").classList.add("on");
+});
+$("ptCancel").addEventListener("click",closePatch);
+$("ptOverlay").addEventListener("click",e=>{if(e.target===$("ptOverlay"))closePatch();});
+$("ptAll").addEventListener("click",()=>{ptRows.forEach(r=>{if(r.type)r.on=true;});renderPatch();});
+$("ptNone").addEventListener("click",()=>{ptRows.forEach(r=>{r.on=false;});renderPatch();});
+$("ptApply").addEventListener("click",()=>{
+  const on=ptRows.filter(r=>r.type&&r.on);
+  if(!on.length)return;
+  autoBackupNow("patch");
+  let nA=0,nM=0;
+  // 動かす日の予定は、今見えているコマで固定してから動かす
+  const days={};on.forEach(r=>{if(r.type==="move"){days[r.from]=1;days[r.to]=1;}else days[r.to]=1;});
+  Object.keys(days).forEach(d=>{planSlots(S.plans.filter(p=>p.date===d)).forEach(x=>{x.p.slot=x.s;});});
+  const placed=[];
+  on.forEach(r=>{
+    if(r.type==="move"){
+      S.rsRepair.cands[r.p.id]={from:r.p.date,slot:typeof r.p.slot==="number"?r.p.slot:null,src:"patch"};
+      r.p.date=r.to;
+      if(typeof r.o.slot==="number")r.p.slot=r.o.slot;else{delete r.p.slot;placed.push(r.p);}
+      nM++;
+    }else{
+      const n=r.plan;
+      const p={id:uid()+"x"+nA,date:n.date,subjectId:n.subjectId||"",minutes:n.minutes||0,text:n.text||"",done:false,kind:n.kind||""};
+      S.plans.push(p);placed.push(p);nA++;
+    }
+  });
+  placed.forEach(p=>{
+    const used={};S.plans.forEach(x=>{if(x!==p&&x.date===p.date&&typeof x.slot==="number")used[x.slot]=1;});
+    let sl=0;while(used[sl])sl++;p.slot=sl;
+  });
+  closePatch();save();renderAll();
+  toast("追加 "+nA+"件・日付の変更 "+nM+"件を反映しました");
+});
+
 /* ---------- リスケを元に戻す ---------- */
 function rpCands(){
   const out=[];
@@ -2630,7 +2753,7 @@ function renderRepair(){
     const mv=document.createElement("div");mv.className="rs-move";
     const wd=ds=>"日月火水木金土"[dateOf(ds).getDay()];
     mv.innerHTML='<span class="rs-from">'+mdOf(p.date)+"（"+wd(p.date)+'）</span><span>→</span><span class="rs-to">'+mdOf(r.from)+"（"+wd(r.from)+"）</span>"+
-      '<span class="rs-src">'+(r.src==="pdf"?"日程表":(r.src==="rs"?"直前のリスケ":"バックアップ"))+"</span>";
+      '<span class="rs-src">'+(r.src==="pdf"?"日程表":(r.src==="rs"?"直前のリスケ":(r.src==="patch"?"変更ファイル":"バックアップ")))+"</span>";
     row.appendChild(mv);
     box.appendChild(row);
   });
