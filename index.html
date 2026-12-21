@@ -296,6 +296,9 @@ textarea{font:inherit;background:var(--card);color:inherit;border:1px solid var(
 .draft-head{display:flex;align-items:baseline;gap:10px;margin:16px 0 6px;flex-wrap:wrap}
 .drow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-soft)}
 .drow input,.drow select{min-height:40px}
+.draft-align{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);margin:0 0 6px;cursor:pointer}
+.draft-align input{width:20px;height:20px;accent-color:var(--boki);margin:0}
+.draft-tag{font-size:11px;color:var(--boki);border:1px solid var(--boki);border-radius:6px;padding:1px 7px;white-space:nowrap}
 .drow input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--boki)}
 /* modal */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
@@ -619,7 +622,7 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
       <button class="btn" id="btnPatchPick">変更ファイルを読み込む</button>
       <input type="file" id="patchFile" accept="application/json,.json" style="display:none">
     </div>
-    <p class="muted" style="margin:8px 0 0">「変更ファイル」は、Claudeが作った予定の追加・日付の変更をまとめたファイルです。読み込むと内容を一覧で確認してから反映できます（反映前に自動でバックアップします）。</p>
+    <p class="muted" style="margin:8px 0 0">Claudeが作った日程は、下の欄に貼り付けて「貼り付けテキストから作成」を押すだけで取り込めます。同じ内容の未完了の予定がすでにあれば、重ねて追加せずにその予定の日付を合わせます。「変更ファイル」（.json）は、ファイルを選んでも、中身をそのまま貼り付けても取り込めます。</p>
     <label class="f" style="margin-top:12px"><span>テキスト貼り付け欄（1行1件。例：9/1 財務会計論 講義① 180分）</span><textarea id="importText" rows="4"></textarea></label>
     <div id="draftArea"></div>
     <div id="pdfPreview"></div>
@@ -2632,7 +2635,9 @@ function ptBuild(patch){
       const n=o.plan;
       if(!n.date||!(n.text||n.subjectId)){rows.push({skip:"日付か内容がありません",o:o,label:n.text||""});return;}
       if(n.subjectId&&!S.subjects.some(x=>x.id===n.subjectId)){rows.push({skip:"科目が見つかりません",o:o,label:n.text});return;}
-      const same=S.plans.filter(x=>(x.subjectId||"")===(n.subjectId||"")&&ptNorm(x.text)===ptNorm(n.text));
+      const key=planKey(n.subjectId,n.text);
+      const same=S.plans.filter(x=>(x.subjectId||"")===(n.subjectId||"")&&planKey(x.subjectId,x.text)===key)
+        .sort((a,b)=>(a.done?1:0)-(b.done?1:0));
       if(same.length){
         const p=same[0];
         if(p.done||p.date===n.date){rows.push({skip:p.done?"登録済み（完了）":"登録済み",o:o,label:n.text,p:p});return;}
@@ -2679,11 +2684,14 @@ $("patchFile").addEventListener("change",async e=>{
   if(!patch||patch.kind!=="benkyo-kanri-patch"||!Array.isArray(patch.ops)){
     alert("変更ファイルではありません。データ全体を戻すときは、設定タブの「インポート」を使ってください。");return;
   }
+  openPatch(patch);
+});
+function openPatch(patch){
   ptRows=ptBuild(patch);
   $("ptTitle").textContent=patch.title||"変更ファイルの内容";
   renderPatch();
   $("ptOverlay").classList.add("on");
-});
+}
 $("ptCancel").addEventListener("click",closePatch);
 $("ptOverlay").addEventListener("click",e=>{if(e.target===$("ptOverlay"))closePatch();});
 $("ptAll").addEventListener("click",()=>{ptRows.forEach(r=>{if(r.type)r.on=true;});renderPatch();});
@@ -3348,12 +3356,42 @@ function parseScheduleText(txt){
   });
   return out.slice(0,200);
 }
+// 同じ予定かどうか：科目名と先頭の学習タイプを除いた内容で比べる
+function planKey(sid,text){
+  let t=String(text||"").replace(/[\s　]+/g," ").trim();
+  const nm=sid?subjName(sid):"";
+  if(nm&&t.indexOf(nm)===0)t=t.slice(nm.length).trim();
+  for(const k of S.kinds){if(t.indexOf(k+" ")===0){t=t.slice(k.length).trim();break;}}
+  return t;
+}
+let draftAlign=true;
+// 下書きごとに、日付を合わせる相手（同じ科目・同じ内容の未完了の予定）を探す
+function matchDrafts(){
+  const claimed=new Set();
+  drafts.forEach(d=>{
+    d.match=null;
+    if(!draftAlign||!d.on||!d.subjectId||!d.text)return;
+    const key=planKey(d.subjectId,d.text);
+    const c=S.plans.filter(p=>!p.done&&!claimed.has(p)&&p.subjectId===d.subjectId&&planKey(p.subjectId,p.text)===key);
+    if(!c.length)return;
+    const same=c.find(p=>p.date===d.date);
+    d.match=same||c[0];claimed.add(d.match);
+  });
+}
 function renderDrafts(){
   const box=$("draftArea");box.innerHTML="";
   if(!drafts.length)return;
+  matchDrafts();
+  const nMove=drafts.filter(d=>d.on&&d.match&&d.match.date!==d.date).length;
   const head=document.createElement("div");head.className="draft-head";
   head.innerHTML="<b>下書き "+drafts.length+"件</b><span class='muted'>チェックを外した行は登録されません。日付・科目・学習タイプ・時間・内容は修正できます。</span>";
   box.appendChild(head);
+  const al=document.createElement("label");al.className="draft-align";
+  const ac=document.createElement("input");ac.type="checkbox";ac.checked=draftAlign;
+  ac.addEventListener("change",()=>{draftAlign=ac.checked;renderDrafts();});
+  al.appendChild(ac);
+  al.appendChild(document.createTextNode(" 同じ内容の未完了の予定がすでにあれば、追加せずにその予定の日付を合わせる"+(draftAlign&&nMove?"（"+nMove+"件）":"")));
+  box.appendChild(al);
   drafts.forEach(d=>{
     const row=document.createElement("div");row.className="drow";
     const cb=document.createElement("input");cb.type="checkbox";cb.checked=d.on;
@@ -3371,22 +3409,37 @@ function renderDrafts(){
     const ti=document.createElement("input");ti.type="text";ti.value=d.text;ti.style.flex="1";ti.style.minWidth="150px";
     ti.addEventListener("change",()=>{d.text=ti.value.trim();});
     row.appendChild(cb);row.appendChild(di);row.appendChild(ss);row.appendChild(ks);row.appendChild(mi);row.appendChild(ti);
+    if(d.match){
+      const tg=document.createElement("span");tg.className="draft-tag";
+      tg.textContent=d.match.date===d.date?"登録済み":"今の予定（"+mdOf(d.match.date)+"）の日付を変更";
+      row.appendChild(tg);
+    }
     box.appendChild(row);
   });
   const ctl=document.createElement("div");ctl.className="timer-ctl";ctl.style.justifyContent="flex-start";ctl.style.marginTop="14px";
   const reg=document.createElement("button");reg.className="btn primary";reg.textContent="チェックした予定を登録";
   reg.addEventListener("click",()=>{
-    let n=0,skip=0;
+    matchDrafts();
+    let n=0,skip=0,mv=0;
+    const moved=[];
+    if(drafts.some(d=>d.on&&d.match&&d.match.date!==d.date))autoBackupNow("paste");
     drafts.forEach(d=>{
       if(!d.on||!d.date)return;
       if(!d.subjectId&&!d.text)return;
+      if(d.match){
+        if(d.match.date===d.date){skip++;return;}
+        // 元に戻せるように控えてから、日付を合わせる
+        S.rsRepair.cands[d.match.id]={from:d.match.date,slot:typeof d.match.slot==="number"?d.match.slot:null,src:"patch"};
+        d.match.date=d.date;delete d.match.slot;moved.push(d.match);mv++;
+        return;
+      }
       if(S.plans.some(p=>p.date===d.date&&p.text===d.text&&p.subjectId===(d.subjectId||""))){skip++;return;}
       S.plans.push({id:uid(),date:d.date,subjectId:d.subjectId||"",minutes:d.minutes||0,text:d.text,done:false,kind:d.kind||""});
       n++;
     });
     drafts=[];
     save();renderAll();
-    $("draftArea").innerHTML='<div class="muted" style="margin-top:10px">'+n+"件の予定を登録しました"+(skip?"（重複"+skip+"件はスキップ）":"")+"。カレンダーに反映されています。</div>";
+    $("draftArea").innerHTML='<div class="muted" style="margin-top:10px">'+n+"件の予定を登録しました"+(mv?"・"+mv+"件は今の予定の日付を変更しました（週間タブの「リスケを元に戻す」で戻せます）":"")+(skip?"（登録済み"+skip+"件はスキップ）":"")+"。カレンダーに反映されています。</div>";
   });
   const clr=document.createElement("button");clr.className="btn ghost";clr.textContent="下書きを破棄";
   clr.addEventListener("click",()=>{drafts=[];renderDrafts();});
@@ -3503,7 +3556,14 @@ function buildPdfFromCrops(crops){
   return new Blob([bytes],{type:"application/pdf"});
 }
 $("btnParseText").addEventListener("click",()=>{
-  drafts=parseScheduleText($("importText").value);
+  const raw=$("importText").value.trim();
+  // 変更ファイルの中身（JSON）をそのまま貼った場合
+  if(raw.charAt(0)==="{"){
+    let patch=null;
+    try{patch=JSON.parse(raw);}catch(e){}
+    if(patch&&patch.kind==="benkyo-kanri-patch"&&Array.isArray(patch.ops)){openPatch(patch);return;}
+  }
+  drafts=parseScheduleText(raw);
   if(!drafts.length){alert("日付を含む行が見つかりませんでした。\n例：9/1 財務会計論 講義① 180分");return;}
   renderDrafts();
 });
