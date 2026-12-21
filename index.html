@@ -457,6 +457,16 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 .rs-auto{font-size:10px;color:var(--ink-3)}
 .rs-fail{font-size:12px;color:var(--danger)}
 .rs-shift{margin:10px 0 0;display:flex;flex-direction:column;gap:6px}
+.ol-sub{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;font-weight:600}
+.ol-sub small{font-weight:400;color:var(--ink-3);font-size:12px}
+.ol-row{display:flex;gap:12px;align-items:baseline;width:100%;padding:9px 0;border:none;border-bottom:1px solid var(--border-soft);background:none;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink)}
+.ol-d{flex:none;width:76px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.ol-row.late .ol-d{color:var(--danger);font-weight:600}
+.ol-m{flex:1;min-width:0}
+.ol-m b{font-size:14px;font-weight:600}
+.ol-m small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px}
+.ol-tag{font-size:10px;color:var(--danger);border:1px solid var(--danger);border-radius:5px;padding:0 5px;margin-left:6px;font-weight:400}
+.ol-more{margin-top:8px}
 .rs-shift:empty{display:none}
 .rs-shift div{background:var(--ground);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5}
 .rs-shift b{font-weight:600}
@@ -638,6 +648,16 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
   <div class="card">
     <h2>合格目安時間との比較<span class="note">目安は設定タブで変更</span></h2>
     <div class="goalhrs" id="goalHrs"></div>
+  </div>
+  <div class="card" id="olCard">
+    <h2>未完了の講義の予定<span class="note" id="olNote"></span></h2>
+    <div class="lk-bar">
+      <div class="seg" id="olFilter"><button data-f="all" class="on">すべて</button><button data-f="late">期限切れ</button><button data-f="next">これから</button></div>
+      <button class="btn" id="olCopy">一覧をコピー</button>
+      <span class="muted" id="olMsg"></span>
+    </div>
+    <div id="olList"></div>
+    <p class="muted" style="margin:10px 0 0">学習タイプが「講義」の予定と、講義・答練の一覧に結びついた講義の予定のうち、まだ完了していないものです（講義・答練の一覧で「済み」にした講義は除きます）。タップすると計測・完了・編集ができます。「一覧をコピー」でメモやチャットに貼り付けられます。</p>
   </div>
   <div class="card" id="curCard">
     <h2>講義・答練の進め方<span class="note" id="curNote"></span></h2>
@@ -3844,7 +3864,7 @@ function renderAll(){
   fillChapterSelect($("addChapter"),$("addSubject").value,$("addChapter").value);
   checkBadges();
   renderCountdown();renderTimer();renderToday();renderWeek();renderLog();
-  renderCheer();renderTodayPlans();renderGoalHours();renderCurriculum();renderChapters();renderLinker();renderBadges();renderTargetsConf();
+  renderCheer();renderTodayPlans();renderGoalHours();renderOpenLectures();renderCurriculum();renderChapters();renderLinker();renderBadges();renderTargetsConf();
   renderTiles();renderNeedPace();renderHeatmap();renderTrendChart();renderDowChart();renderPace();
   renderWeekChart();renderSubjChart();renderKindChart();renderConf();renderBackupInfo();renderReviewConf();
   if(S.timer.running){$("timerSubject").value=S.timer.subjectId;startTick();}
@@ -4171,6 +4191,86 @@ function planLecText(p){
 
 /* --- 進捗タブ：講義・答練の一覧 --- */
 let curFilter="todo";
+/* --- 未完了の講義の予定 --- */
+let olFilter="all",olOpen={};
+function isLecturePlan(p){
+  if(p.done||isRevPlan(p))return false;
+  const e=planStepEntry(p);
+  if(e&&e.done)return false;
+  return p.kind==="講義"||!!(e&&e.st.kind==="lecture");
+}
+function olItems(){
+  const t=todayStr();
+  return S.plans.filter(isLecturePlan)
+    .filter(p=>olFilter==="all"||(olFilter==="late"?p.date<t:p.date>=t))
+    .sort((a,b)=>a.date<b.date?-1:(a.date>b.date?1:((a.slot||0)-(b.slot||0))));
+}
+function olGroups(items){
+  const g={},order=[];
+  items.forEach(p=>{const k=p.subjectId||"";if(!g[k]){g[k]=[];order.push(k);}g[k].push(p);});
+  const idx=k=>{const i=S.subjects.findIndex(x=>x.id===k);return i<0?999:i;};
+  order.sort((a,b)=>idx(a)-idx(b));
+  return order.map(k=>({sid:k,list:g[k]}));
+}
+function olDate(ds){const d=dateOf(ds);return ymdS(ds)+"（"+"日月火水木金土"[d.getDay()]+"）";}
+function renderOpenLectures(){
+  const t=todayStr(),all=S.plans.filter(isLecturePlan),late=all.filter(p=>p.date<t).length;
+  $("olNote").textContent=all.length?"全 "+all.length+"件"+(late?"・期限切れ "+late+"件":""):"";
+  document.querySelectorAll("#olFilter button").forEach(b=>b.classList.toggle("on",b.dataset.f===olFilter));
+  const box=$("olList");box.innerHTML="";
+  const items=olItems();
+  $("olCopy").disabled=!items.length;
+  if(!items.length){
+    box.innerHTML='<div class="empty">'+(all.length?"この条件の予定はありません。":"未完了の講義の予定はありません。")+"</div>";
+    return;
+  }
+  olGroups(items).forEach(gr=>{
+    const lt=gr.list.filter(p=>p.date<t).length;
+    const h=document.createElement("div");h.className="ol-sub";
+    h.innerHTML='<span class="dot '+(gr.sid?subjCls(gr.sid):"")+'"></span>'+esc(gr.sid?subjName(gr.sid):"科目なし")+
+      "<small>"+gr.list.length+"件"+(lt?"（期限切れ "+lt+"件）":"")+"</small>";
+    box.appendChild(h);
+    const lim=olOpen[gr.sid]?gr.list.length:20;
+    gr.list.slice(0,lim).forEach(p=>{
+      const b=document.createElement("button");b.type="button";b.className="ol-row"+(p.date<t?" late":"");
+      const tp=planLecText(p);
+      b.innerHTML='<span class="ol-d">'+esc(olDate(p.date))+'</span><span class="ol-m"><b>'+esc(p.text||chapterName(p.chapterId)||"（内容なし）")+"</b>"+
+        (p.date<t?'<span class="ol-tag">期限切れ</span>':"")+
+        ((tp||chapterName(p.chapterId))?"<small>"+esc([chapterName(p.chapterId),tp].filter(Boolean).join("・"))+"</small>":"")+"</span>";
+      b.addEventListener("click",()=>{
+        const x=planSlots(S.plans.filter(q=>q.date===p.date)).find(y=>y.p===p);
+        openPlanSheet(p,x?x.s:0);
+      });
+      box.appendChild(b);
+    });
+    if(gr.list.length>lim){
+      const m=document.createElement("button");m.type="button";m.className="btn ol-more";
+      m.textContent="残り "+(gr.list.length-lim)+"件を表示";
+      m.addEventListener("click",()=>{olOpen[gr.sid]=1;renderOpenLectures();});
+      box.appendChild(m);
+    }
+  });
+}
+document.querySelectorAll("#olFilter button").forEach(b=>b.addEventListener("click",()=>{olFilter=b.dataset.f;renderOpenLectures();}));
+$("olCopy").addEventListener("click",()=>{
+  const t=todayStr(),items=olItems();
+  const lab={all:"",late:"（期限切れのみ）",next:"（これからの分）"}[olFilter];
+  const lines=["未完了の講義の予定"+lab+"　"+ymdJa(t)+"時点"];
+  olGroups(items).forEach(gr=>{
+    const lt=gr.list.filter(p=>p.date<t).length;
+    lines.push("");
+    lines.push("■"+(gr.sid?subjName(gr.sid):"科目なし")+" "+gr.list.length+"件"+(lt?"（期限切れ "+lt+"件）":""));
+    gr.list.forEach(p=>{
+      const tp=planLecText(p);
+      lines.push(olDate(p.date)+" "+(p.text||chapterName(p.chapterId)||"")+(tp?"："+tp:"")+(p.date<t?" ※期限切れ":""));
+    });
+  });
+  const txt=lines.join("\n");
+  const done=()=>{$("olMsg").textContent=items.length+"件をコピーしました";};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>widgetCopyFallback(txt,done));
+  }else widgetCopyFallback(txt,done);
+});
 function renderCurriculum(){
   const subs=S.subjects.filter(x=>!x.archived);
   if(!chSubj||!subs.some(x=>x.id===chSubj)){const w=subs.find(x=>curOf(x.id))||subs.find(x=>chaptersOf(x.id).length)||subs[0];chSubj=w?w.id:null;}
