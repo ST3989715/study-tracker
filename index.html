@@ -482,6 +482,9 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
 .lk-bulk .muted{flex:0 0 auto}
 .lk-more{text-align:center;margin-top:10px}
 /* 予定の変更一覧（変更ファイル・取り込みの取り消し） */
+#btnBulkRev+#btnEditMode{margin-left:0}
+.br-dates{display:block;font-size:12px;color:var(--boki);font-variant-numeric:tabular-nums;margin-top:2px}
+.br-dates.none{color:var(--ink-3)}
 .rs-modal{max-width:600px;max-height:calc(100vh - 32px);overflow:auto}
 .rs-list{display:flex;flex-direction:column;margin:12px 0 10px;border-top:1px solid var(--border-soft)}
 .rs-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
@@ -618,6 +621,7 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
         <button data-m="week" class="on">週間（時間割）</button>
         <button data-m="month">月間</button>
       </div>
+      <button class="editbtn" id="btnBulkRev">復習を一括登録</button>
       <button class="editbtn" id="btnEditMode" aria-pressed="false">編集</button>
     </div>
     <div class="wk-nav">
@@ -1047,6 +1051,34 @@ table.cht td{padding:4px 6px;border-bottom:1px solid var(--border-soft);vertical
     <div class="timer-ctl" style="justify-content:flex-end;margin-top:4px">
       <button class="btn ghost" id="finSkip">記録だけ残す</button>
       <button class="btn primary" id="finOk">完了にする</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="brOverlay">
+  <div class="modal rs-modal">
+    <h2>復習を一括登録</h2>
+    <div class="mdate" id="brSub"></div>
+    <div class="seg" id="brMode"><button type="button" data-m="done">終わった講義</button><button type="button" data-m="next">これからの講義</button></div>
+    <div class="form-grid">
+      <label class="f"><span>科目</span><select id="brSubj"></select></label>
+      <label class="f" id="brPeriodWrap"><span>終わった時期</span><select id="brPeriod"><option value="14">2週間以内</option><option value="31">1か月以内</option><option value="0">すべて</option></select></label>
+      <label class="f" id="brBaseWrap"><span>復習日の数え方</span><select id="brBase"><option value="today">今日から数える</option><option value="lec">講義の日から数える</option></select></label>
+      <label class="f"><span>1日に入れる復習の上限（件）</span><input type="number" id="brCap" min="1" max="20"></label>
+      <label class="f"><span>復習1回の時間（分）</span><input type="number" id="brMin" min="0" max="600"></label>
+    </div>
+    <span class="klabel">復習するタイミング</span>
+    <div class="kchips" id="brDays"></div>
+    <div class="rs-tools" style="margin-top:12px">
+      <button type="button" class="btn" id="brAll">すべて選ぶ</button>
+      <button type="button" class="btn" id="brNone">すべて外す</button>
+      <button type="button" class="btn" id="brUndo" hidden></button>
+    </div>
+    <div class="rs-list" id="brList"></div>
+    <p class="muted" style="margin:0 0 6px" id="brNote"></p>
+    <div class="timer-ctl" style="justify-content:flex-end">
+      <button class="btn ghost" id="brCancel">閉じる</button>
+      <button class="btn primary" id="brApply">登録</button>
     </div>
   </div>
 </div>
@@ -1658,7 +1690,7 @@ function renderWeek(){
   $("wkPrev").textContent=wk?"← 前週":"← 前月";
   $("wkNext").textContent=wk?"翌週 →":"翌月 →";
   $("wkToday").textContent=wk?"今週へ戻る":"今月へ戻る";
-  $("btnEditMode").hidden=!wk;
+  $("btnEditMode").hidden=!wk;$("btnBulkRev").hidden=!wk;
   $("ttGrid").classList.toggle("editmode",wk&&editMode);
   $("calHint").textContent=!wk
     ?"日付をタップすると、その週の時間割を開きます。"
@@ -2805,6 +2837,136 @@ function reviewEligible(p){
   if(r.kinds.indexOf(planKind(p))<0)return false;
   return !S.plans.some(x=>x.reviewOf===p.id);
 }
+/* ---------- 復習の一括登録 ---------- */
+let brMode="done",brRows=[],brDays=[],brOff={};
+// 講義をした日：予定にひもづく最後の記録の日。なければ予定の日
+function brLecDate(p){
+  const ds=S.sessions.filter(x=>x.planId===p.id).map(x=>x.date).sort();
+  return ds.length?ds[ds.length-1]:p.date;
+}
+function brCollect(){
+  const t=todayStr(),kinds=S.settings.review.kinds.length?S.settings.review.kinds:["講義"];
+  const has={};S.plans.forEach(p=>{if(p.reviewOf)has[p.reviewOf]=1;});
+  const sid=$("brSubj").value,per=parseInt($("brPeriod").value,10)||0,from=per?addDays(t,-per):"";
+  brRows=S.plans.filter(p=>!isRevPlan(p)&&!has[p.id]&&kinds.indexOf(planKind(p))>=0&&(!sid||p.subjectId===sid)&&
+      (brMode==="done"?p.done:(!p.done&&p.date>=t)))
+    .map(p=>({p:p,date:brMode==="done"?brLecDate(p):p.date,on:!brOff[p.id],revs:[]}))
+    .filter(r=>brMode!=="done"||r.date>=from)
+    .sort((a,b)=>a.date<b.date?-1:(a.date>b.date?1:((a.p.slot||0)-(b.p.slot||0))));
+}
+// 1日の上限を超える分は、空いている次の日へ送る
+function brCompute(){
+  const t=todayStr(),cap=Math.max(1,parseInt($("brCap").value,10)||1);
+  const fromToday=brMode==="done"&&$("brBase").value==="today";
+  const load={},todo=[];
+  S.plans.forEach(p=>{if(!p.done&&isRevPlan(p)&&p.date>=t)load[p.date]=(load[p.date]||0)+1;});
+  brRows.forEach((r,ri)=>{
+    r.revs=[];
+    if(!r.on)return;
+    brDays.forEach((d,i)=>{
+      const date=addDays(fromToday?t:r.date,d);
+      if(date>=t)todo.push({r:r,ri:ri,no:i+1,want:date});   // もう過ぎた回は入れない
+    });
+  });
+  todo.sort((a,b)=>a.want<b.want?-1:(a.want>b.want?1:(a.ri-b.ri||a.no-b.no)));
+  todo.forEach(x=>{
+    const last=x.r.revs.length?x.r.revs[x.r.revs.length-1].date:"";
+    let d=last&&last>=x.want?addDays(last,1):x.want;
+    while((load[d]||0)>=cap)d=addDays(d,1);
+    load[d]=(load[d]||0)+1;
+    x.r.revs.push({no:x.no,date:d});
+  });
+}
+function brLastIds(){
+  const l=S.reviewBatch;
+  if(!l||!Array.isArray(l.ids))return [];
+  const m={};l.ids.forEach(id=>{m[id]=1;});
+  return S.plans.filter(p=>m[p.id]&&!p.done).map(p=>p.id);
+}
+function renderBulkReview(){
+  brCompute();
+  document.querySelectorAll("#brMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===brMode));
+  $("brPeriodWrap").hidden=brMode!=="done";$("brBaseWrap").hidden=brMode!=="done";
+  const db=$("brDays");db.innerHTML="";
+  RV_PRESETS.forEach(([days,lab])=>{
+    const b=document.createElement("button");b.type="button";b.textContent=lab;
+    b.className="kchip"+(brDays.indexOf(days)>=0?" on":"");
+    b.addEventListener("click",()=>{
+      const i=brDays.indexOf(days);
+      if(i>=0)brDays.splice(i,1);else{brDays.push(days);brDays.sort((a,c)=>a-c);}
+      renderBulkReview();
+    });
+    db.appendChild(b);
+  });
+  const box=$("brList");box.innerHTML="";
+  if(!brRows.length)box.innerHTML='<div class="empty">'+(brMode==="done"?"復習が付いていない、終わった講義はありません。":"復習が付いていない、これからの講義はありません。")+"</div>";
+  brRows.forEach(r=>{
+    const p=r.p,row=document.createElement("label");row.className="rs-row"+(r.on?"":" off");
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=r.on;
+    cb.addEventListener("change",()=>{r.on=cb.checked;if(r.on)delete brOff[p.id];else brOff[p.id]=1;renderBulkReview();});
+    row.appendChild(cb);
+    const main=document.createElement("div");main.className="rs-main";
+    main.innerHTML='<b><span class="dot '+(p.subjectId?subjCls(p.subjectId):"")+'"></span>'+esc(p.subjectId?subjName(p.subjectId):"予定")+"</b><small>"+
+      esc(mdOf(r.date)+"　"+(p.text||chapterName(p.chapterId)||planKind(p)))+"</small>"+
+      (r.on?'<span class="br-dates'+(r.revs.length?"":" none")+'">'+(r.revs.length?"復習 "+r.revs.map(x=>ymdS(x.date)).join("・"):"復習日がすべて過ぎています")+"</span>":"");
+    row.appendChild(main);box.appendChild(row);
+  });
+  const on=brRows.filter(r=>r.on&&r.revs.length),n=on.reduce((a,r)=>a+r.revs.length,0);
+  const all=[].concat(...on.map(r=>r.revs.map(x=>x.date))).sort();
+  $("brSub").textContent=n?(on.length+"件の講義に、復習を合計 "+n+"件入れます（"+ymdS(all[0])+"〜"+ymdS(all[all.length-1])+"）"):"登録する講義を選んでください";
+  $("brNote").textContent="まだ復習が付いていないものだけが並びます。上限を超える日の分は、次の空いている日へ送ります。"+
+    (brMode==="next"?"これからの講義は、予定の日から数えます。あとで講義の日を動かしても、復習の日は動きません。":"");
+  $("brApply").disabled=!n;$("brApply").textContent=n?n+"件を登録":"登録";
+  const u=brLastIds();
+  $("brUndo").hidden=!u.length;$("brUndo").textContent="前回の一括登録を取り消す（"+u.length+"件）";
+}
+function openBulkReview(){
+  const r=S.settings.review;
+  brMode="done";brOff={};brDays=r.days.slice().sort((a,b)=>a-b);
+  const sel=$("brSubj");sel.innerHTML="";
+  const o=document.createElement("option");o.value="";o.textContent="すべての科目";sel.appendChild(o);
+  S.subjects.filter(x=>!x.archived).forEach(x=>{const e=document.createElement("option");e.value=x.id;e.textContent=x.name;sel.appendChild(e);});
+  $("brPeriod").value="31";$("brBase").value="today";$("brCap").value=r.dayCap||4;$("brMin").value=r.minutes;
+  brCollect();renderBulkReview();
+  $("brOverlay").classList.add("on");
+}
+$("btnBulkRev").addEventListener("click",openBulkReview);
+$("brCancel").addEventListener("click",()=>$("brOverlay").classList.remove("on"));
+document.querySelectorAll("#brMode button").forEach(b=>b.addEventListener("click",()=>{brMode=b.dataset.m;brCollect();renderBulkReview();}));
+["brSubj","brPeriod"].forEach(id=>$(id).addEventListener("change",()=>{brCollect();renderBulkReview();}));
+["brBase","brCap"].forEach(id=>$(id).addEventListener("change",renderBulkReview));
+$("brAll").addEventListener("click",()=>{brRows.forEach(r=>{r.on=true;delete brOff[r.p.id];});renderBulkReview();});
+$("brNone").addEventListener("click",()=>{brRows.forEach(r=>{r.on=false;brOff[r.p.id]=1;});renderBulkReview();});
+$("brUndo").addEventListener("click",()=>{
+  const ids=brLastIds();
+  if(!ids.length||!confirm("前回まとめて登録した復習のうち、まだ終わっていない "+ids.length+"件を削除します。よろしいですか？"))return;
+  autoBackupNow("rvundo");
+  const m={};ids.forEach(id=>{m[id]=1;});
+  S.plans=S.plans.filter(p=>!m[p.id]);
+  if(S.timer.planId&&m[S.timer.planId])S.timer.planId=null;
+  delete S.reviewBatch;
+  save();renderAll();brCollect();renderBulkReview();
+  toast(ids.length+"件の復習を取り消しました");
+});
+$("brApply").addEventListener("click",()=>{
+  brCompute();
+  const on=brRows.filter(r=>r.on&&r.revs.length);
+  if(!on.length)return;
+  const min=Math.max(0,parseInt($("brMin").value,10)||0),ids=[];
+  autoBackupNow("rv");
+  on.forEach(r=>r.revs.forEach(x=>{
+    const p=r.p,id=uid()+"r"+ids.length;
+    S.plans.push({id:id,date:x.date,subjectId:p.subjectId||"",minutes:min,text:x.no+"回目"+(p.text?"・"+p.text:""),
+      done:false,kind:"復習",reviewOf:p.id,reviewNo:x.no,chapterId:p.chapterId||""});
+    ids.push(id);
+  }));
+  S.settings.review.dayCap=Math.max(1,parseInt($("brCap").value,10)||4);
+  S.reviewBatch={ids:ids,at:todayStr()};
+  $("brOverlay").classList.remove("on");
+  save();renderAll();
+  toast(on.length+"件の講義に、復習を"+ids.length+"件登録しました");
+});
+
 let reviewFor=null;
 function openReviewDialog(p){
   reviewFor=p;
